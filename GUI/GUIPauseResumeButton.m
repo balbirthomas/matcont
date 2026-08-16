@@ -2,19 +2,19 @@ classdef GUIPauseResumeButton < handle
 
     properties
         handle
-        endfunction
+        endFcn
         eventlistener = [];
     end
     
     methods
         
         
-        function obj = GUIPauseResumeButton(parent , endfunction,  varargin )
+        function obj = GUIPauseResumeButton(parent , endFcn,  varargin )
         global sOutput
             obj.handle = uicontrol(parent , 'Style' , 'pushbutton'  , 'Callback' , @(src,ev) obj.buttonPushed(), varargin{:} ); 
             obj.eventlistener = sOutput.model.addlistener('stateChanged' , @(o,e) obj.updateLabel());
             set(obj.handle,'DeleteFcn' , @(o,e) obj.destructor());
-            obj.endfunction = endfunction;
+            obj.endFcn = endFcn;
             obj.updateLabel();
         end
         
@@ -39,7 +39,7 @@ classdef GUIPauseResumeButton < handle
            elseif (sOutput.currentstate == sOutput.COMPUTING)
                sOutput.pause();
            elseif (sOutput.currentstate == sOutput.ENDED)
-               feval(obj.endfunction)
+               feval(obj.endFcn)
            else
                sOutput.pause();
            end

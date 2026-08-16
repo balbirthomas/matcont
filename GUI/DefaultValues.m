@@ -3,7 +3,11 @@ classdef DefaultValues
     properties(Constant)
         BACKGROUNDCOLOR = [0.98 0.98 0.98];
         SECTIONNAMESETTING = {'horizontalalignment','center', 'FontAngle', 'italic','BackgroundColor' , [0.98 0.98 0.98]};
-        LETTERDIMENSION = DefaultValues.getLetterDimension();
+        % Was DefaultValues.getLetterDimension() (a methods(Static) of
+        % this same class) - see GUI/getDefaultLetterDimension.m for why
+        % that self-reference had to move out to a standalone function
+        % for Octave.
+        LETTERDIMENSION = getDefaultLetterDimension();
         
         CONTINUERDATA = struct(    ...
             'InitStepSize' , 0.01,    ...
@@ -146,13 +150,6 @@ classdef DefaultValues
     end
 
     methods(Static)
-        function dim = getLetterDimension()
-            f = figure('Visible', 'off');
-            x = uicontrol(f, 'style', 'edit', 'String', 'X');
-            dim = x.Extent(end-1:end);
-            delete([f,x]);
-        end
-
         function o = getPriority(curvelabel)
             if isfield(DefaultValues.PRIORITY, curvelabel)
                 o = strsplit(DefaultValues.PRIORITY.(curvelabel), '_');

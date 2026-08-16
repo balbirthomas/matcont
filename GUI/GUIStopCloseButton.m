@@ -3,19 +3,19 @@ classdef GUIStopCloseButton < handle
     
     properties
         handle
-        endfunction
+        endFcn
         eventlistener = [];
     end
     
     methods
         
         
-        function obj = GUIStopCloseButton(parent , endfunction,  varargin )
+        function obj = GUIStopCloseButton(parent , endFcn,  varargin )
         global sOutput
             obj.handle = uicontrol(parent , 'Style' , 'pushbutton'  , 'Callback' , @(src,ev) obj.buttonPushed(), varargin{:} ); 
             obj.eventlistener = sOutput.model.addlistener('stateChanged' , @(o,e) obj.updateLabel());
             set(obj.handle,'DeleteFcn' , @(o,e) obj.destructor());
-            obj.endfunction = endfunction;
+            obj.endFcn = endFcn;
             obj.updateLabel();
         end
         
@@ -32,7 +32,7 @@ classdef GUIStopCloseButton < handle
         function buttonPushed(obj)
         global sOutput
            if (sOutput.currentstate == sOutput.ENDED)
-               feval(obj.endfunction)
+               feval(obj.endFcn)
            else
                sOutput.performStop();
            end
