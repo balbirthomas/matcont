@@ -379,42 +379,46 @@ classdef Session < EventedHandle
                 else
                     filename = fullfile(obj.systemspath, 'session.mat');
                 end
-                settings = obj.settings;
-                computation = obj.computation;
-                globalsettings = obj.globalsettings;
-                solutionhandle = obj.solutionhandle;
-
-                % windowrestore is a function handle (a placeholder
-                % @(s) 1 from changeState(), or a real nested closure
-                % from GUIWindowManager.restoreFunction() capturing
-                % local variables from shutdownGUI()). Octave's save()
-                % cannot serialize function handles at all (confirmed:
-                % "save: wrong type argument 'function handle'"), and -
-                % critically, confirmed via a precise minimal
-                % reproduction - a save() call that fails partway
-                % through like this corrupts Octave's internal state
-                % badly enough to segfault on the *next*, otherwise
-                % unrelated operation (reproduced consistently: fails
-                % every time saveToFile() is called before
-                % onlyChangeSystem(), i.e. every real changeSystem()/
-                % changeState() call - this was breaking the single
-                % most basic GUI action, selecting a system). Even
-                % without the crash, restoreFunction()'s nested
-                % closures (each capturing the previous closure plus
-                % local variables) couldn't round-trip via func2str()/
-                % str2func() in principle - the reconstructed function
+                % Octave's save() cannot serialize function handles in
+                % any format at all (confirmed: "save: wrong type
+                % argument 'function handle'"), and - critically,
+                % confirmed via a precise minimal reproduction early on
+                % - a save() call that fails partway through like this
+                % can corrupt Octave's internal state badly enough to
+                % segfault on the *next*, otherwise unrelated operation.
+                % windowrestore is always a function handle here (a
+                % placeholder @(s) 1 from changeState(), or a real
+                % nested closure from GUIWindowManager.restoreFunction()
+                % capturing local variables from shutdownGUI() - the
+                % latter couldn't round-trip via func2str()/str2func()
+                % even in principle, since the reconstructed function
                 % would reference a captured variable that no longer
-                % exists. So: never pass windowrestore to save() at
-                % all. loadFromFile() already defaults windowrestore to
-                % a no-op @(s) [] and only overwrites that default after
-                % successfully reading every other field, so this only
-                % gives up restoring exact window layout/positions
-                % across a session save/reload - not settings,
-                % computation, or the solution/diagram, which is what
-                % actually matters for resuming a computation.
-                if isa(windowrestore, 'function_handle')
-                    windowrestore = []; %#ok<NASGU>
-                end
+                % exists). A recursive scan additionally found function
+                % handles nested inside settings itself (CLSystem.handle
+                % and every setting's InputRestriction.{validator,
+                % adjuster,tostring,guirenderer}) - both genuinely
+                % harmless to drop (see sanitize_for_save_()'s comment
+                % for why). sanitize_for_save_() strips every function
+                % handle found anywhere in each variable before save()
+                % ever sees it, on a copy - the live session objects
+                % below are never mutated. loadFromFile() already
+                % defaults windowrestore to a no-op @(s) [] and only
+                % overwrites that default after successfully reading
+                % every other field, so the net effect of all of this is
+                % giving up restoring exact window layout/positions
+                % across a session save/reload, plus (new, smaller
+                % scope than before) each setting's cached validity-
+                % check rule object and the system handle needing to be
+                % freshly re-attached after load rather than literally
+                % round-tripped - not the coordinate/parameter/option
+                % values themselves, or the solution/diagram, which is
+                % what actually matters for resuming a computation.
+                settings = sanitize_for_save_(obj.settings);
+                computation = sanitize_for_save_(obj.computation);
+                globalsettings = sanitize_for_save_(obj.globalsettings);
+                solutionhandle = sanitize_for_save_(obj.solutionhandle);
+                plotconfs = sanitize_for_save_(plotconfs); %#ok<NASGU>
+                windowrestore = sanitize_for_save_(windowrestore); %#ok<NASGU>
 
                 % Was save(filename, ...) with no format flag - Octave's
                 % default save format cannot serialize classdef objects
@@ -609,14 +613,17 @@ classdef Session < EventedHandle
         end
         
         function resetState(obj)
-           obj.unlock(); 
+           obj.unlock();
            figs = allchild(0);
            for k = 1:length(figs)
                 fig = figs(k);
-                if strcmpi(fig.Visible, 'off') && strcmpi(fig.Tag, 'matcont')
-                   delete(fig); 
+                % Was fig.Visible/fig.Tag dot-notation - fig is an
+                % old-style plain numeric graphics handle under Octave,
+                % not dot-accessible.
+                if strcmpi(get(fig,'Visible'), 'off') && strcmpi(get(fig,'Tag'), 'matcont')
+                   delete(fig);
                 end
-               
+
            end
            
            eventnames = events(obj);
@@ -629,6 +636,60 @@ classdef Session < EventedHandle
            global session; session = obj; %place reference to session in global variable.
            
         end
-        
+
     end
+end
+
+function out = sanitize_for_save_(val, depth)
+% Recursively converts classdef objects into plain structs (the same
+% conversion Octave's save() already does internally for them - not a
+% new warning risk beyond what save() already produces) and replaces
+% every function handle found anywhere within with [], since Octave's
+% save() cannot serialize function handles in any format at all
+% (confirmed: "save: wrong type argument 'function handle'" - see
+% saveToFile()'s comment for the full story). Used because
+% session.settings alone was found (via a recursive scan) to carry
+% function handles in two genuinely harmless-to-drop places:
+%   - CLSystem.handle (the loaded system's ODE function handle) -
+%     already reconstructed independently on load anyway, from the
+%     system's saved name via CLSystem's own file-based lookup
+%     (loadFromFile() does exactly this), never from a literal
+%     deserialized handle.
+%   - InputRestriction.{validator,adjuster,tostring,guirenderer} (used
+%     by every setting's .validitycheck) - shared, reusable validation-
+%     rule objects, not session-specific data; freshly reattached
+%     whenever a settings structure is (re)configured, not something
+%     that needs to survive a literal save/reload round trip.
+% Works on copies throughout (struct(val) already copies, and struct/
+% cell reassignment is by-value in Octave), so the live session
+% objects passed in from saveToFile() are never mutated. depth is a
+% simple recursion-depth backstop (not real cycle detection, which is
+% impractical for value-typed structs/cells) so a genuine reference
+% cycle somewhere in the object graph degrades to "that branch gets
+% dropped past a safe depth" instead of a runaway recursion.
+if nargin < 2, depth = 0; end
+if depth > 25
+    out = [];
+    return
+end
+if isa(val, 'function_handle')
+    out = [];
+elseif isobject(val)
+    out = sanitize_for_save_(struct(val), depth+1);
+elseif isstruct(val)
+    out = val;
+    fn = fieldnames(out);
+    for i = 1:numel(fn)
+        for k = 1:numel(out)
+            out(k).(fn{i}) = sanitize_for_save_(out(k).(fn{i}), depth+1);
+        end
+    end
+elseif iscell(val)
+    out = val;
+    for i = 1:numel(out)
+        out{i} = sanitize_for_save_(out{i}, depth+1);
+    end
+else
+    out = val;
+end
 end
