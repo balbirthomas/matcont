@@ -87,7 +87,21 @@ classdef LayoutNode < handle
         
         
         function makeLayoutHappen(obj , panelpos, callerid)
-            delete(obj.slider); obj.slider = [];
+            % Was an unconditional delete(obj.slider) - genuine
+            % Octave/MATLAB difference, confirmed via direct testing:
+            % Octave's delete() throws ("delete: first argument must
+            % be a filename or graphics handle") on an already-deleted
+            % graphics handle, where MATLAB tolerates it silently.
+            % obj.slider can genuinely already be stale if this node's
+            % parent panel was wiped elsewhere first (same real bug
+            % class as GUIRenderSettings.m's onResize() - see its
+            % comment for the full story, a real user hit this exact
+            % error there). ishandle() on [] or a stale handle both
+            % correctly return false.
+            if ishandle(obj.slider)
+                delete(obj.slider);
+            end
+            obj.slider = [];
            
            if ( panelpos(4) < obj.options.sliderthreshold(2))
               height = panelpos(4);

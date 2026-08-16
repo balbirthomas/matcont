@@ -208,7 +208,24 @@ classdef GUIRenderSettings < handle
                 % unwrap it here.
                 boxcell = get(source, 'UserData');
                 box = boxcell{1};
-                delete(obj.slider);
+                % Was an unconditional delete(obj.slider) - genuine
+                % Octave/MATLAB difference, confirmed via direct
+                % testing: Octave's delete() throws ("delete: first
+                % argument must be a filename or graphics handle") when
+                % given an already-deleted graphics handle, where
+                % MATLAB tolerates it silently as a harmless no-op.
+                % obj.slider can genuinely already be stale here:
+                % settingsChanged() calls delete(allchild(obj.panel))
+                % (wiping the slider along with everything else) right
+                % before calling setup(), which is what leads back into
+                % this function - reported by a real user as a Starter
+                % panel that "became blank at some point". ishandle()
+                % on [] or a stale handle both correctly return false,
+                % so this also covers the already-empty case that used
+                % to work fine.
+                if ishandle(obj.slider)
+                    delete(obj.slider);
+                end
                 oldResizeFcn = get(source, 'ResizeFcn');
                 set(source, 'ResizeFcn', []);
                 set(source, 'Units', 'pixels');

@@ -50,7 +50,16 @@ classdef GUINumericPanel < EventedHandle
         end
         
         function destructor(obj)
-           delete(obj.layouthandle);
+           % obj.layouthandle is a raw uimenu graphics handle, not a
+           % classdef object - it can already be gone by the time this
+           % destructor runs (e.g. its parent figure/menu bar torn down
+           % first, auto-deleting it as a child) and Octave's delete()
+           % throws on an already-deleted graphics handle where MATLAB
+           % tolerates it silently (same confirmed bug class as
+           % GUIRenderSettings.m's onResize() - see its comment).
+           if ishandle(obj.layouthandle)
+               delete(obj.layouthandle);
+           end
            delete(obj.eventlistener);
            delete(obj.eventlistener2);
            delete(obj);
@@ -198,7 +207,21 @@ classdef GUINumericPanel < EventedHandle
                 oldResizeFcn = get(source, 'ResizeFcn');
                 set(source, 'ResizeFcn', []);
                 set(source, 'Units', 'pixels');
-                delete(obj.slider);
+                % Was an unconditional delete(obj.slider) - genuine
+                % Octave/MATLAB difference, confirmed via direct
+                % testing: Octave's delete() throws ("delete: first
+                % argument must be a filename or graphics handle") on
+                % an already-deleted graphics handle, where MATLAB
+                % tolerates it silently. obj.slider can genuinely
+                % already be stale if this panel's children were wiped
+                % elsewhere first - same real bug class as
+                % GUIRenderSettings.m's onResize() (see its comment for
+                % the full story - a real user hit this exact error
+                % there). ishandle() on [] or a stale handle both
+                % correctly return false.
+                if ishandle(obj.slider)
+                    delete(obj.slider);
+                end
                 obj.slider = box.doSliderLayout(source);
                 set(source, 'Units', 'normalized');
                 set(source, 'ResizeFcn', oldResizeFcn);

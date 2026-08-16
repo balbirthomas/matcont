@@ -95,7 +95,19 @@ classdef DelayGUIInitialValuePanel
                 % comment), so unwrap it here.
                 boxcell = get(source, 'UserData');
                 box = boxcell{1};
-                delete(obj.slider);
+                % Was an unconditional delete(obj.slider) - genuine
+                % Octave/MATLAB difference, confirmed via direct
+                % testing: Octave's delete() throws ("delete: first
+                % argument must be a filename or graphics handle") on
+                % an already-deleted graphics handle, where MATLAB
+                % tolerates it silently. Same real bug class as
+                % GUIRenderSettings.m's onResize() (see its comment for
+                % the full story - a real user hit this exact error
+                % there). ishandle() on [] or a stale handle both
+                % correctly return false.
+                if ishandle(obj.slider)
+                    delete(obj.slider);
+                end
                 oldResizeFcn = get(source, 'ResizeFcn');
                 set(source, 'ResizeFcn', []);
                 set(source, 'Units', 'pixels');
