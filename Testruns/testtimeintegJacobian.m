@@ -7,7 +7,8 @@ options = odeset('Jacobian',hls(3),'JacobianP',hls(4),'Hessians',hls(5),'Hessian
 [t,y]=ode45(hls{2},[0,3000],X0,options,0.1631021,1250,0.046875,20,1.104,0.001,0.7167,0.1175,0.5);
 size(t)
 size(y)
-plot(t(100000:325000),y(100000:325000,2));
+% See Testruns/testtimeinteg.m for why this is clamped to size(t,1).
+plot(t(100000:min(325000,size(t,1))),y(100000:min(325000,size(t,1)),2));
 'press any key'
 pause
-plot(y(100000:325000,3),y(100000:325000,2));
+plot(y(100000:min(325000,size(t,1)),3),y(100000:min(325000,size(t,1)),2));

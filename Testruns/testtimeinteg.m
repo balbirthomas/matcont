@@ -7,7 +7,12 @@ options=odeset('RelTol',1e-8);
 [t,y]=ode45(hls{2},[0,3000],X0,options,0.1631021,1250,0.046875,20,1.104,0.001,0.7167,0.1175,0.5);
 size(t)
 size(y)
-plot(t(100000:339000),y(100000:339000,2));
+% Upper bound clamped to size(t,1): the hardcoded 339000 assumed
+% MATLAB's exact adaptive step count for this integration: a different
+% (but equally valid) adaptive ODE solver implementation will not
+% generally produce the exact same number of steps for the same
+% tolerances. Octave's own ode45 here actually returns 337753 points.
+plot(t(100000:min(339000,size(t,1))),y(100000:min(339000,size(t,1)),2));
 'press any key'
 pause
-plot(y(100000:339000,3),y(100000:339000,2));
+plot(y(100000:min(339000,size(t,1)),3),y(100000:min(339000,size(t,1)),2));
