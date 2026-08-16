@@ -18,8 +18,17 @@ classdef GUISettingSwitch < handle
             
             % Was obj.handle.Extent dot-notation - obj.handle is a
             % uicontrol graphics handle (old-style plain numeric double
-            % under Octave, not dot-accessible).
-            obj.extentpos = get(obj.handle, 'Extent');
+            % under Octave, not dot-accessible). Also routed through
+            % getExtent() rather than a bare get(...,'Extent') - this
+            % widget always has an empty 'String' by design (its
+            % descriptive label is a separate adjacent text uicontrol),
+            % which Octave (unlike MATLAB) reports as Extent=[0 0 0 0]
+            % - confirmed via direct testing and reported by a real
+            % user running the GUI interactively (an invisible
+            % checkbox/radiobutton plus a clipped neighboring label,
+            % both explained by this widget's own zero-size Extent
+            % starving its shared LayoutBox row). See getExtent.m.
+            obj.extentpos = getExtent(obj.handle);
             obj.extentpos(3) = 4*obj.extentpos(3);
             
             set(obj.handle,'DeleteFcn' , @(o,e) obj.destructor());
