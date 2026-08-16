@@ -1,6 +1,7 @@
 clear
 global x v s h f opt 
-OPTIONS=[];
+% See Testruns/testmyml.m for why this must be odeset(), not bare [].
+OPTIONS=odeset();
 hls = MyML;
 [t,y] = ode45(hls{2},[0 1000],[0 0],OPTIONS,30,10);
 x0 = y(end,:)';

@@ -1,7 +1,14 @@
 clear all
 global x v s h f opt
 
-OPTIONS = [];
+% OPTIONS must be a real (even if all-default) struct, not bare [], when
+% ode45 is called with trailing extra parameters (30,10 below): Octave's
+% ode45 treats a non-struct 4th argument as itself one of the extra
+% parameters (only checks isstruct(), doesn't special-case empty arrays
+% the way MATLAB's classic ode45 does), so a literal [] here would be
+% forwarded into MyML's fun_eval as an extra argument, breaking its
+% (t,kmrgd,Inp,V3) signature.
+OPTIONS = odeset();
 hls = MyML;
 [t,y] = ode45(hls{2},[0 1000],[0 0],OPTIONS,30,10);
 x0 = y(end,:)';
