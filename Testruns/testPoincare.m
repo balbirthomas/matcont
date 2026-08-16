@@ -1,5 +1,5 @@
 
-TSTP=@testEV;
+TSTP=@testPoincare;
 OPTIONS = odeset('RelTol',1e-8,'Events',TSTP);
 %OPTIONS=[]
 hls = adaptx;
@@ -11,7 +11,7 @@ figure
 plot(y(:,1),y(:,2))
 TE,YE,IE
 
-function [value,isterminal,direction]= testEV(t,y,varargin)
+function [value,isterminal,direction]= testPoincare(t,y,varargin)
 value=[y(1)-0.2;y(2)-0.3];
 isterminal=zeros(2,1);
 direction=ones(2,1);

@@ -3,7 +3,7 @@
 % -------------------------------------------------------------
 
 % function
-function f = BVP_LC_jac_f1(odefile,xp,yp,p,T,tp)
+function f = BVP_PD2_jac_f1(odefile,xp,yp,p,T,tp)
 global lds
 sysjacp = zeros(lds.ncol_coord,length(lds.ActiveParams));
 wploc = lds.wp/lds.dt(tp);

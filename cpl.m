@@ -1,4 +1,4 @@
-function varargout = cplanim(x,v,s,varargin)
+function varargout = cpl(x,v,s,varargin)
 %
 % plots computed curve: cpl(x,v,s)
 % dim(x) = 2 or 3

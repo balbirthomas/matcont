@@ -1,4 +1,4 @@
-function [x,p] = eqrearr(x0)
+function [x,p] = rearr(x0)
 global eds
 %
 % [x,p] = rearr(x0)

@@ -1,4 +1,4 @@
-function [x,v] = pdinit_cycle2(odefile, x, s, ap, ntst, ncol)
+function [x,v] = init_PD_PD2(odefile, x, s, ap, ntst, ncol)
 %
 % [x0,v0] = pdinit_cycle(odefile, x, v, s, ap, ntst, ncol)
 %
