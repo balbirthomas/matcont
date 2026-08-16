@@ -49,11 +49,16 @@ function vals1 = mergearray(vals1,val)
             continue
         end
         if (size(vals1,2)==1)
-            vals1 = str2num(str2mat(sprintf('[%s%c%s]',str,char(32),num2str(val(i)))));
-        else      
+            % str2mat(s) with a single string argument is just an
+            % identity pass-through (its purpose is padding/stacking
+            % *multiple* strings into a char matrix); Octave doesn't
+            % implement str2mat at all, so drop the redundant wrapper -
+            % sprintf already returns a valid char row vector for str2num.
+            vals1 = str2num(sprintf('[%s%c%s]',str,char(32),num2str(val(i))));
+        else
             str(end)='';
-            vals1 = str2num(str2mat(sprintf('%s%c%s]',str,char(32),num2str(val(i)))));
-            
+            vals1 = str2num(sprintf('%s%c%s]',str,char(32),num2str(val(i))));
+
         end
     end
     if all(size(vals1)==[1 0])
