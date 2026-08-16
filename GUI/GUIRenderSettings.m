@@ -16,8 +16,9 @@ classdef GUIRenderSettings < handle
         locklistener;
         enabled;
         windowtitle;
-        
+
         slider;
+        resizing_ = false; % reentrancy guard - see onResize()
     end
     
     
@@ -157,9 +158,12 @@ classdef GUIRenderSettings < handle
             
             end
             mainbox = LayoutBox(grid);
-            obj.panel.UserData = mainbox;
-            obj.panel.ResizeFcn = @(o, e) obj.onResize(o);
-            
+            % Was obj.panel.UserData/.ResizeFcn = ... dot-notation
+            % assignment - Octave's uipanel handles are old-style plain
+            % numeric doubles, not dot-accessible objects.
+            set(obj.panel, 'UserData', mainbox, 'ResizeFcn', @(o, e) obj.onResize(o));
+
+
             if ~obj.enabled
                set(allchild(obj.panel), 'Enable', 'Inactive'); 
             end
@@ -177,13 +181,38 @@ classdef GUIRenderSettings < handle
         end
         
         function onResize(obj, source)
-            box = source.UserData;
-            delete(obj.slider);
-            source.Units = 'pixels';
-            obj.slider = box.doSliderLayout(source);
-            source.Units = 'normalized';
-            
-            global slid; slid = obj.slider; %FIXME TODO REMOVE
+            % Reentrancy guard: same genuine Octave/MATLAB difference
+            % as GUIMainPanel.onResize() (see its comment for the full
+            % explanation) - set(source,'Units',...) below fires
+            % source's own ResizeFcn under Octave, which IS this
+            % function, causing infinite recursion/a segfault the first
+            % time this actually runs via a real resize event.
+            % Also detach source's ResizeFcn during the Units toggle -
+            % the flag alone stops synchronous re-entry but not a
+            % livelock if Octave dispatches the notification
+            % asynchronously (queued rather than nested) - see
+            % GUIMainPanel.onResize() for the same fix and full
+            % rationale (confirmed necessary: the flag alone still hung
+            % here).
+            if obj.resizing_; return; end
+            obj.resizing_ = true;
+            unwind_protect
+                % Was source.UserData/source.Units dot-notation - source
+                % is a uipanel graphics handle (old-style plain numeric
+                % double under Octave, not dot-accessible).
+                box = get(source, 'UserData');
+                delete(obj.slider);
+                oldResizeFcn = get(source, 'ResizeFcn');
+                set(source, 'ResizeFcn', []);
+                set(source, 'Units', 'pixels');
+                obj.slider = box.doSliderLayout(source);
+                set(source, 'Units', 'normalized');
+                set(source, 'ResizeFcn', oldResizeFcn);
+
+                global slid; slid = obj.slider; %FIXME TODO REMOVE
+            unwind_protect_cleanup
+                obj.resizing_ = false;
+            end_unwind_protect
         end
         
     end
@@ -203,14 +232,17 @@ end
 
 function onScrollEvent(panel, direction, amount)
     %direction: 1 if scroll down, -1 if scroll up.
+    % panel.slider (a classdef property) is fine as dot-notation;
+    % panel.slider itself is a uicontrol slider graphics handle, so its
+    % own .Value/.Min/.Max/.Callback below are get()/set() instead.
     if isempty(panel.slider); return; end
-    
-    newvalue = panel.slider.Value - direction*amount;
-    newvalue = min(max(panel.slider.Min, newvalue), panel.slider.Max);
-    panel.slider.Value = newvalue;
-    panel.slider.Callback(panel.slider, []);
-    
 
-   
+    slidervals = get(panel.slider, {'Value', 'Min', 'Max', 'Callback'});
+    newvalue = slidervals{1} - direction*amount;
+    newvalue = min(max(slidervals{2}, newvalue), slidervals{3});
+    set(panel.slider, 'Value', newvalue);
+    slidervals{4}(panel.slider, []);
+
+
 end
 

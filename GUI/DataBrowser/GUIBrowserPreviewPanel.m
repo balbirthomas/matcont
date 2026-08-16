@@ -10,8 +10,9 @@ classdef GUIBrowserPreviewPanel < handle
         previewrenderer = [];
         
         slider = [];
+        resizing_ = false; % reentrancy guard - see onResize()
     end
-    
+
     methods
         function obj = GUIBrowserPreviewPanel(parent, model , varargin)
             obj.handle = uipanel(parent, 'Unit' , 'Pixels' , 'BackgroundColor' , DefaultValues.BACKGROUNDCOLOR ,'DeleteFcn' , @(o,e) obj.destructor(), 'ResizeFcn' , @(o,e) obj.onResize(o) ,varargin{:});
@@ -36,13 +37,33 @@ classdef GUIBrowserPreviewPanel < handle
         
         
         function onResize(obj,handle)
-            units = get(handle, 'Units');
-            set(handle,'Units' , 'Pixels');
-            pos = get(handle, 'Position');
-            if (~isempty(pos))
-                obj.layoutstructure.makeLayoutHappen( get(handle, 'Position'));
-            end
-            set(handle,'Units' , units);
+            % Reentrancy guard: genuine Octave/MATLAB difference (see
+            % GUIMainPanel.onResize()'s comment for the full
+            % explanation) - set(h,'Units',...) fires that handle's own
+            % ResizeFcn under Octave, and this function IS handle's
+            % ResizeFcn, so without a guard this recurses infinitely
+            % the first time it runs via an actual resize event.
+            % Also detach the ResizeFcn during the Units toggle - the
+            % flag alone stops synchronous re-entry but not a livelock
+            % if Octave dispatches the notification asynchronously
+            % (confirmed necessary elsewhere - see GUIMainPanel.
+            % onResize()).
+            if obj.resizing_; return; end
+            obj.resizing_ = true;
+            unwind_protect
+                units = get(handle, 'Units');
+                oldResizeFcn = get(handle, 'ResizeFcn');
+                set(handle, 'ResizeFcn', []);
+                set(handle,'Units' , 'Pixels');
+                pos = get(handle, 'Position');
+                if (~isempty(pos))
+                    obj.layoutstructure.makeLayoutHappen( get(handle, 'Position'));
+                end
+                set(handle,'Units' , units);
+                set(handle, 'ResizeFcn', oldResizeFcn);
+            unwind_protect_cleanup
+                obj.resizing_ = false;
+            end_unwind_protect
         end
 
         function clearPanel(obj)

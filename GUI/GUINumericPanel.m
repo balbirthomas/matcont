@@ -20,7 +20,8 @@ classdef GUINumericPanel < EventedHandle
         eventlistener2 = [];
         
         slider;
-        
+        resizing_ = false; % reentrancy guard - see onResize()
+
     end
       
     methods
@@ -149,8 +150,10 @@ classdef GUINumericPanel < EventedHandle
                 
             end
             mainbox = LayoutBox(grid);
-            obj.panel.UserData = mainbox;
-            obj.panel.ResizeFcn = @(o, e) obj.onResize(o);
+            % Was obj.panel.UserData/.ResizeFcn = ... dot-notation
+            % assignment - Octave's uipanel handles are old-style plain
+            % numeric doubles, not dot-accessible objects.
+            set(obj.panel, 'UserData', mainbox, 'ResizeFcn', @(o, e) obj.onResize(o));
             obj.onResize(obj.panel);
         end
         
@@ -167,12 +170,35 @@ classdef GUINumericPanel < EventedHandle
             b = 1; %check if anything selected?
         end
         function onResize(obj, source)
-            box = source.UserData;
-            source.Units = 'pixels';
-            delete(obj.slider);
-            obj.slider = box.doSliderLayout(source);
-            source.Units = 'normalized';
-        end        
+            % Reentrancy guard: genuine Octave/MATLAB difference (see
+            % GUIMainPanel.onResize()'s comment for the full
+            % explanation) - set(source,'Units',...) fires source's own
+            % ResizeFcn under Octave, and this function IS source's
+            % ResizeFcn, so without a guard this recurses infinitely
+            % the first time it runs via an actual resize event.
+            % Also detach source's ResizeFcn during the Units toggle -
+            % the flag alone stops synchronous re-entry but not a
+            % livelock if Octave dispatches the notification
+            % asynchronously (confirmed necessary elsewhere - see
+            % GUIMainPanel.onResize()).
+            if obj.resizing_; return; end
+            obj.resizing_ = true;
+            unwind_protect
+                % Was source.UserData/source.Units dot-notation - source
+                % is a uipanel graphics handle (old-style plain numeric
+                % double under Octave, not dot-accessible).
+                box = get(source, 'UserData');
+                oldResizeFcn = get(source, 'ResizeFcn');
+                set(source, 'ResizeFcn', []);
+                set(source, 'Units', 'pixels');
+                delete(obj.slider);
+                obj.slider = box.doSliderLayout(source);
+                set(source, 'Units', 'normalized');
+                set(source, 'ResizeFcn', oldResizeFcn);
+            unwind_protect_cleanup
+                obj.resizing_ = false;
+            end_unwind_protect
+        end
     end
 
 end

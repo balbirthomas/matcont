@@ -16,6 +16,7 @@ classdef GUIPlotConfigPanel < handle
         modifierpopuphandle
         
         selectionListener;
+        resizing_ = false; % reentrancy guard - see doLayout()
     end
     
     
@@ -134,15 +135,35 @@ classdef GUIPlotConfigPanel < handle
         
         
         function doLayout(obj)
-            units = get(obj.panelhandle, 'Units');
-          
-            set(obj.panelhandle,'Units', 'Pixels');
-            pos = get(obj.panelhandle, 'Position');
-            if ~isempty(pos)
-                pos(4) = max(pos(4) - 10,1);
-                obj.mainnode.makeLayoutHappen(pos);
-            end
-            set(obj.panelhandle,'Units',units);
+            % Reentrancy guard: genuine Octave/MATLAB difference (see
+            % GUIMainPanel.onResize()'s comment for the full
+            % explanation) - set(h,'Units',...) fires that handle's own
+            % ResizeFcn under Octave, and this function IS
+            % obj.panelhandle's ResizeFcn, so without a guard this
+            % recurses infinitely the first time it runs via an actual
+            % resize event.
+            % Also detach the ResizeFcn during the Units toggle - the
+            % flag alone stops synchronous re-entry but not a livelock
+            % if Octave dispatches the notification asynchronously
+            % (confirmed necessary elsewhere - see GUIMainPanel.
+            % onResize()).
+            if obj.resizing_; return; end
+            obj.resizing_ = true;
+            unwind_protect
+                units = get(obj.panelhandle, 'Units');
+                oldResizeFcn = get(obj.panelhandle, 'ResizeFcn');
+                set(obj.panelhandle, 'ResizeFcn', []);
+                set(obj.panelhandle,'Units', 'Pixels');
+                pos = get(obj.panelhandle, 'Position');
+                if ~isempty(pos)
+                    pos(4) = max(pos(4) - 10,1);
+                    obj.mainnode.makeLayoutHappen(pos);
+                end
+                set(obj.panelhandle,'Units',units);
+                set(obj.panelhandle, 'ResizeFcn', oldResizeFcn);
+            unwind_protect_cleanup
+                obj.resizing_ = false;
+            end_unwind_protect
         end
         
         function regionChangeCallback(obj, plotconf)

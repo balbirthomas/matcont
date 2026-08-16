@@ -7,6 +7,7 @@ classdef GUILineConfigPanel < EventedHandle
         lineoptions;
         slider = [];
         mainbox;
+        resizing_ = false; % reentrancy guard - see onResize()
     end
     
     events
@@ -58,12 +59,32 @@ classdef GUILineConfigPanel < EventedHandle
         
         
         function onResize(obj, handle)
-           set(handle,'Units' , 'Pixels');
-           pos = get(handle, 'Position');
-           if (~isempty(pos)) 
-                obj.mainbox.makeLayoutHappen( get(handle, 'Position'));
-           end
-           set(handle,'Units' , 'normalize');
+            % Reentrancy guard: genuine Octave/MATLAB difference (see
+            % GUIMainPanel.onResize()'s comment for the full
+            % explanation) - set(h,'Units',...) fires that handle's own
+            % ResizeFcn under Octave, and this function IS handle's
+            % ResizeFcn, so without a guard this recurses infinitely
+            % the first time it runs via an actual resize event.
+            % Also detach the ResizeFcn during the Units toggle - the
+            % flag alone stops synchronous re-entry but not a livelock
+            % if Octave dispatches the notification asynchronously
+            % (confirmed necessary elsewhere - see GUIMainPanel.
+            % onResize()).
+            if obj.resizing_; return; end
+            obj.resizing_ = true;
+            unwind_protect
+                oldResizeFcn = get(handle, 'ResizeFcn');
+                set(handle, 'ResizeFcn', []);
+                set(handle,'Units' , 'Pixels');
+                pos = get(handle, 'Position');
+                if (~isempty(pos))
+                    obj.mainbox.makeLayoutHappen( get(handle, 'Position'));
+                end
+                set(handle,'Units' , 'normalize');
+                set(handle, 'ResizeFcn', oldResizeFcn);
+            unwind_protect_cleanup
+                obj.resizing_ = false;
+            end_unwind_protect
         end
            
         

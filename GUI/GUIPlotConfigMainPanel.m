@@ -54,11 +54,37 @@ classdef GUIPlotConfigMainPanel
         end
         
         function doLayout(obj)
-            units = get(obj.panelhandle, 'Units');
-            
-            set(obj.panelhandle,'Units', 'Pixels');
-            obj.mainnode.makeLayoutHappen( get(obj.panelhandle, 'Position'));
-            set(obj.panelhandle,'Units',units);
+            % Reentrancy guard: genuine Octave/MATLAB difference (see
+            % GUIMainPanel.onResize()'s comment for the full
+            % explanation) - set(h,'Units',...) fires that handle's own
+            % ResizeFcn under Octave, and this function IS
+            % obj.panelhandle's ResizeFcn, so without a guard this
+            % recurses infinitely (confirmed via a real segfault) the
+            % first time it runs via an actual resize event.
+            % GUIPlotConfigMainPanel is a value class (no "< handle"),
+            % so a property flag wouldn't persist across separate
+            % callback invocations the way it does for handle classes -
+            % a persistent local variable is the equivalent here.
+            % Also detach the ResizeFcn during the Units toggle - the
+            % flag alone stops synchronous re-entry but not a livelock
+            % if Octave dispatches the notification asynchronously
+            % (confirmed necessary elsewhere - see GUIMainPanel.
+            % onResize()).
+            persistent resizing;
+            if isempty(resizing); resizing = false; end
+            if resizing; return; end
+            resizing = true;
+            unwind_protect
+                units = get(obj.panelhandle, 'Units');
+                oldResizeFcn = get(obj.panelhandle, 'ResizeFcn');
+                set(obj.panelhandle, 'ResizeFcn', []);
+                set(obj.panelhandle,'Units', 'Pixels');
+                obj.mainnode.makeLayoutHappen( get(obj.panelhandle, 'Position'));
+                set(obj.panelhandle,'Units',units);
+                set(obj.panelhandle, 'ResizeFcn', oldResizeFcn);
+            unwind_protect_cleanup
+                resizing = false;
+            end_unwind_protect
         end
         
         function destructor(obj)

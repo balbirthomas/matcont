@@ -10,9 +10,10 @@ classdef GUIMainPanel < handle
         
         labelstruct;
        	eventlistener
-       
-   
-    
+        resizing_ = false; % reentrancy guard - see onResize()
+
+
+
     end
     
     methods
@@ -78,9 +79,46 @@ classdef GUIMainPanel < handle
         end
         
         function onResize(obj)
-           set(obj.panelhandle,'Units' , 'Pixels');
-           obj.mainnode.makeLayoutHappen( get(obj.panelhandle, 'Position'));
-           set(obj.panelhandle,'Units' , 'normalize');
+           % Genuine Octave/MATLAB behavior difference, confirmed via
+           % gdb + a call-counter instrumentation after a real segfault:
+           % under Octave, set(h,'Units',...) on a uipanel/figure fires
+           % that same object's own ResizeFcn (MATLAB does not do this
+           % for a plain Units change). Since this function IS
+           % obj.panelhandle's ResizeFcn, the set(...,'Units','Pixels')
+           % below re-entered onResize() itself before the outer call
+           % had returned - infinite recursion, stack overflow, segfault.
+           % Reproduced precisely: harmless on the direct call made
+           % during construction (GUIMainPanel's constructor calls
+           % makeLayoutHappen directly, never through onResize()/
+           % ResizeFcn), but crashes the first time onResize() actually
+           % runs via a real ResizeFcn-triggering event (e.g. opening a
+           % second figure, which is enough to trigger a resize
+           % notification here). This reentrancy guard makes repeated/
+           % nested firing a no-op instead, which is correct: the outer
+           % call already reflects the latest Position by the time it
+           % finishes.
+           %
+           % The reentrancy flag alone stops *synchronous* re-entry but
+           % not a repeating cycle if Octave dispatches the resulting
+           % resize notification asynchronously (queued rather than
+           % nested) - each call would then complete normally but keep
+           % re-triggering the next one forever (a livelock, not a
+           % stack overflow, but just as never-ending). Belt-and-braces
+           % fix: also detach the ResizeFcn itself for the duration of
+           % the Units toggle, so Octave has nothing to dispatch to
+           % either way.
+           if obj.resizing_; return; end
+           obj.resizing_ = true;
+           unwind_protect
+               oldResizeFcn = get(obj.panelhandle, 'ResizeFcn');
+               set(obj.panelhandle, 'ResizeFcn', []);
+               set(obj.panelhandle,'Units' , 'Pixels');
+               obj.mainnode.makeLayoutHappen( get(obj.panelhandle, 'Position'));
+               set(obj.panelhandle,'Units' , 'normalize');
+               set(obj.panelhandle, 'ResizeFcn', oldResizeFcn);
+           unwind_protect_cleanup
+               obj.resizing_ = false;
+           end_unwind_protect
         end
         function addHeaderCompartment(obj, ~) %~=parentfigure
             panel = GUIPanel(obj.panelhandle , 0 ,  [5 1] , 'BackgroundColor' , DefaultValues.BACKGROUNDCOLOR);
