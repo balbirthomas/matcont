@@ -67,7 +67,14 @@ set(fig,'Color',get(0,'DefaultUicontrolBackgroundColor'));
     end
 
     movegui(fig, 'center');
-    fig.Position(3) = fig.Position(3)*1.4;
+    % Was fig.Position(3) = fig.Position(3)*1.4; - dot-notation property
+    % access on a figure handle is modern-MATLAB-only (Octave's figure
+    % handles are old-style plain numeric doubles). get()/set() is the
+    % universal form. Same fix as GUI/systems_standalone.m (this file
+    % is the same GUIDE dialog pattern for delay systems).
+    figpos = get(fig, 'Position');
+    figpos(3) = figpos(3)*1.4;
+    set(fig, 'Position', figpos);
     set(fig, 'visible', 'on');
     gds.ok = false;
     
@@ -76,7 +83,14 @@ elseif ischar(varargin{1}) % INVOKE NAMED SUBFUNCTION OR CALLBACK
     try
 		[varargout{1:nargout}] = feval(varargin{:}); % FEVAL switchyard
 	catch ME
-        fprintf(getReport(ME));
+        % Was fprintf(getReport(ME)) - MException.getReport() is not
+        % implemented in Octave (confirmed: 'getReport' undefined /
+        % "not yet implemented"), which masked every real callback
+        % error behind that message instead of showing it. ME.message
+        % is already used right below for the errordlg, so it's
+        % available under both MATLAB and Octave. Same fix as
+        % GUI/systems_standalone.m.
+        fprintf('%s\n', ME.message);
         %disp(ME)
 		errordlg(ME.message,mfilename);
 %         delete(driver_window);  
@@ -100,7 +114,13 @@ end
 
 original_cor=filterspaces(get(handles.coordinates,'String'));
 original_pa=filterspaces(get(handles.parameters,'String'));
-original_equations=deblank(get(handles.sys,'String'));
+% Was deblank(get(handles.sys,'String')) - Octave's uicontrol does not
+% round-trip multi-row 'String' content as a padded char matrix the
+% way MATLAB's does (confirmed via direct testing - see
+% GUI/systems_standalone.m's ok_Callback for the full explanation and
+% normalize_multiline_string()'s definition, reused here via the
+% feval switchyard since this is the same GUIDE dialog pattern).
+original_equations=deblank(systems_standalone('normalize_multiline_string', get(handles.sys,'String')));
 [equations, cor, pa] = renameforsym(original_equations, original_cor, original_pa);
 
 gds.delay.equations = equations;
@@ -793,7 +813,12 @@ for i=1:dim
     fprintf(fid_write,'%s\n',string_aux_fun{i});
     filecontent = [filecontent,  sprintf('%s\n',string_aux_fun{i})];
 end
-newlines = strfind(filecontent, 10);
+% Was strfind(filecontent, 10) - MATLAB tolerates a bare numeric
+% pattern (implicitly treated as the char code), Octave's strfind
+% strictly requires a char/cellstr pattern ("PATTERN must be a string
+% or cell array of strings"). char(10) is the newline this was after.
+% Same fix as GUI/systems_standalone.m.
+newlines = strfind(filecontent, char(10));
 newline = newlines(1);
 gds.filecontent = filecontent(newline+1:end);
 
@@ -1035,8 +1060,14 @@ end
 % remove last newline character
 equations_string = equations_string(1:end-1);
 set(handles.sys,'String',equations_string);
-set(handles.collocation_degree,'String',gds.delay.CollocationDegree);
-set(handles.quadrature_degree,'String',gds.delay.QuadratureDegree);
+% Was set(handle,'String', <number>) directly - MATLAB's uicontrol
+% 'String' property tolerates a raw numeric value (auto-converts for
+% display); Octave's does not ("invalid string property value for
+% 'string'", confirmed via a minimal reproduction). CollocationDegree/
+% QuadratureDegree are plain numbers (see their default init a few
+% hundred lines up). num2str() is the universal form.
+set(handles.collocation_degree,'String',num2str(gds.delay.CollocationDegree));
+set(handles.quadrature_degree,'String',num2str(gds.delay.QuadratureDegree));
 guidata(handles.system,handles);
 
 %---------------------------------------------------------------------
@@ -1576,11 +1607,13 @@ function collocation_degree_Callback(hObject, eventdata, handles)
 %        str2double(get(hObject,'String')) returns contents of collocation_degree as a double
 global gds
 val = abs(round(str2double(get(handles.collocation_degree,'String'))));
+% Was set(handle,'String', <number>) directly - see load_system()'s
+% comment above for why num2str() is needed here under Octave.
 if val>0
-    set(handles.collocation_degree,'String',val);
+    set(handles.collocation_degree,'String',num2str(val));
     gds.delay.CollocationDegree = val;
 else
-    set(handles.collocation_degree,'String',gds.delay.CollocationDegree);
+    set(handles.collocation_degree,'String',num2str(gds.delay.CollocationDegree));
 end
 
 
@@ -1607,11 +1640,13 @@ function quadrature_degree_Callback(hObject, eventdata, handles)
 %        str2double(get(hObject,'String')) returns contents of quadrature_degree as a double
 global gds
 val = abs(round(str2double(get(handles.quadrature_degree,'String'))));
+% Was set(handle,'String', <number>) directly - see load_system()'s
+% comment above for why num2str() is needed here under Octave.
 if val>0
-    set(handles.quadrature_degree,'String',val);
+    set(handles.quadrature_degree,'String',num2str(val));
     gds.delay.QuadratureDegree = val;
 else
-    set(handles.quadrature_degree,'String',gds.delay.QuadratureDegree);
+    set(handles.quadrature_degree,'String',num2str(gds.delay.QuadratureDegree));
 end
 
 
