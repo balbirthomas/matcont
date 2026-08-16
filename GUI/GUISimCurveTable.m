@@ -15,15 +15,19 @@ classdef GUISimCurveTable
             
             mainnode.addHandle(10 , 1 , h, 'minsize' , [Inf, Inf]);
             mainnode.makeLayoutHappen( get(f,'Position'));
-            set(f,'Visible' , 'on' , 'ResizeFcn' , @(o,e)  GUISimCurveTable.layoutResize( o, e), 'DeleteFcn' , @(o,e) deleteobjects(mainnode, listener), 'UserData', timer('StartDelay', 0.2, 'TimerFcn', @(~, ~) mainnode.makeLayoutHappen( get(f,'Position')) ));
+            % Was a ResizeFcn -> layoutResize() restarting a
+            % timer('StartDelay',0.2,...) stashed in the figure's
+            % UserData - two Octave incompatibilities bundled here:
+            % Octave has no timer() object at all (confirmed "not yet
+            % implemented"), and layoutResize() read it via o.UserData
+            % dot-notation, which errors on Octave's old-style numeric
+            % graphics handles regardless. Simplified to a direct call
+            % (see GUIBrowserPanel.m's doResize() for the same fix and
+            % rationale - makeLayoutHappen is cheap enough to run on
+            % every resize tick, not just after the user stops).
+            set(f,'Visible' , 'on' , 'ResizeFcn' , @(o,e) mainnode.makeLayoutHappen( get(o,'Position') ), 'DeleteFcn' , @(o,e) deleteobjects(mainnode, listener));
         end
-        
-        function layoutResize(o, e)
-            stop(o.UserData);
-            start(o.UserData);
-            
-        end
-        
+
         function handle = makeTable(parent, t, y, system, varargin)
             rownames = [system.getTimeName(), system.getCoordinates()];
             maxlen = max(cellfun(@(x) length(x), rownames));

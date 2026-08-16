@@ -6,7 +6,6 @@ classdef GUIBrowserPanel < handle
         timestamp = 0;
         mainnode;
         previewpanel;
-        resizetimer = [];
     end
     
     methods
@@ -35,16 +34,21 @@ classdef GUIBrowserPanel < handle
             mainnode.makeLayoutHappen( get( obj.panelhandle , 'Position') );
             obj.timestamp = tic();
             %set(obj.panelhandle, 'Units' , 'normalize');
-            set(parent, 'ResizeFcn', @(o, e) obj.doResize());
-            obj.resizetimer = timer('StartDelay', 0.2, 'TimerFcn', @(o, e) obj.syncPanel(get(parent, 'Position')));
+            % Was a timer('StartDelay',0.2,...)-based debounce
+            % restarted on every resize tick by doResize() - Octave
+            % has no timer() object at all (confirmed "not yet
+            % implemented"). Simplified to a direct call per the port
+            % plan's own guidance for this exact case: syncPanel() is
+            % a cheap Position set, so calling it on every resize tick
+            % instead of only after the user stops resizing is a minor
+            % smoothness difference, not a correctness one.
+            set(parent, 'ResizeFcn', @(o, e) obj.doResize(o));
             scrollAmmount = DefaultValues.LETTERDIMENSION(2) * 1;
             set(parent, 'Visible', 'on', 'WindowScrollWheelFcn', @(o, e) onScrollEvent(obj, e.VerticalScrollCount, scrollAmmount));
         end
         
-        function doResize(obj)
-            stop(obj.resizetimer); %reset timer.
-            start(obj.resizetimer);
-            
+        function doResize(obj, handle)
+            obj.syncPanel(get(handle, 'Position'));
         end
         
         

@@ -39,6 +39,14 @@ if exist('OCTAVE_VERSION', 'builtin')
     % ischar()/strcmp()/strncmp(), but that's a style change, not a
     % correctness fix, so it's deferred rather than done file-by-file here.
     warning('off', 'Octave:legacy-function');
+    % MATLAB allows unambiguous abbreviated property names in set()/
+    % uicontrol()/uitable() calls (e.g. 'Unit' for 'Units'); the GUI
+    % relies on this shorthand pervasively (confirmed: 'Unit' alone
+    % appears in a dozen+ GUI/DataBrowser files). Octave supports the
+    % same abbreviation but warns about every use - silence it rather
+    % than rewrite every abbreviated property name across ~200 files
+    % for a purely cosmetic warning.
+    warning('off', 'Octave:abbreviated-property-match');
 end
 
 % turn off all warnings: (old setting)

@@ -31,17 +31,17 @@
             mainnode.addHandle(10 , 1 , h1, 'minsize' , [Inf, Inf]);
             
             mainnode.makeLayoutHappen( get(f,'Position'));
-            
-            set(f,'Visible' , 'on' , 'ResizeFcn' , @(o,e)  GUIContCurveTable.layoutResize( o, e), 'DeleteFcn' , @(o,e) deleteobjects(mainnode, listener), 'UserData', timer('StartDelay', 0.2, 'TimerFcn', @(~, ~) mainnode.makeLayoutHappen( get(f,'Position')) ));
+
+            % Was a ResizeFcn -> layoutResize() restarting a
+            % timer('StartDelay',0.2,...) stashed in the figure's
+            % UserData - see GUISimCurveTable.m's previewPanel() for
+            % the identical fix and full rationale (two bundled Octave
+            % incompatibilities: no timer() object, and o.UserData
+            % dot-notation on an old-style numeric graphics handle).
+            set(f,'Visible' , 'on' , 'ResizeFcn' , @(o,e) mainnode.makeLayoutHappen( get(o,'Position') ), 'DeleteFcn' , @(o,e) deleteobjects(mainnode, listener));
         end
-        
-        function layoutResize(o, e)
-            stop(o.UserData);
-            start(o.UserData);
-            
-        end
-        
-        
+
+
         function updateSdata(o,e,tablehandle , s_struct)
             GUIContCurveTable.fill_Sdata(tablehandle, s_struct( e.Indices(1)).data);
         end
