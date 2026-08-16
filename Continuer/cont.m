@@ -71,7 +71,20 @@ if (nargin < 6)% case not extend
     cds.options.Increment         = contget(cds.options, 'Increment', 1e-5);
     cds.options.MaxNewtonIters    = contget(cds.options, 'MaxNewtonIters', 3);
     cds.options.MaxCorrIters      = contget(cds.options, 'MaxCorrIters', 10);
-    cds.options.MaxTestIters      = contget(cds.options, 'MaxTestIters', 10);
+    % Was 10. LocateTestFunction's modified regula-falsi root-finder
+    % (below) uses a mild p=0.98/1.02 damping correction that isn't
+    % always enough to escape the classic "one endpoint stuck" slow
+    % (linear, not superlinear) convergence failure mode of naive
+    % regula falsi. Confirmed via Testruns/testadapt1.m: locating the
+    % Branch Point of Cycles Help/node62.html documents needs one of its
+    % four test functions ~23 iterations to cross TestTolerance (a
+    % smooth, steadily-decreasing but slow ~0.8x-per-iteration
+    % convergence, not divergence or oscillation) while its three
+    % siblings converge within ~10; the old default silently discarded
+    % that one, leaving the point undetected. 50 gives comfortable
+    % margin beyond the observed ~23 for other similarly slow cases,
+    % at negligible added cost (each iteration is one corrector step).
+    cds.options.MaxTestIters      = contget(cds.options, 'MaxTestIters', 50);
     cds.options.FunTolerance      = contget(cds.options, 'FunTolerance', 1e-6);
     cds.options.VarTolerance      = contget(cds.options, 'VarTolerance', 1e-6);
     cds.options.TestTolerance     = contget(cds.options, 'TestTolerance', 1e-5);
