@@ -128,32 +128,35 @@ if (nargin == 0) & (nargout == 0)
 end
 
 Names = [
-    'AbsTol      '
-    'BDF         '
-    'Events      '
-    'InitialStep '
-    'Jacobian    '
-    'JacobianP   '
-    'Hessians    '
-    'HessiansP   '
-    'Der3        '
-    'Der4        '
-    'Der5        '
-    'JConstant   '
-    'JPattern    '
-    'Mass        '
-    'MassConstant'                      % grandfathered
-    'MassSingular'
-    'MaxOrder    '
-    'MaxStep     '
-    'NonNegative '    
-    'NormControl '
-    'OutputFcn   '
-    'OutputSel   '
-    'Refine      '
-    'RelTol      '
-    'Stats       '
-    'Vectorized  '
+    'AbsTol          '
+    'BDF             '
+    'Events          '
+    'InitialSlope    '
+    'InitialStep     '
+    'Jacobian        '
+    'JacobianP       '
+    'Hessians        '
+    'HessiansP       '
+    'Der3            '
+    'Der4            '
+    'Der5            '
+    'JConstant       '
+    'JPattern        '
+    'Mass            '
+    'MStateDependence'
+    'MvPattern       '
+    'MassConstant    '
+    'MassSingular    '
+    'MaxOrder        '
+    'MaxStep         '
+    'NonNegative     '
+    'NormControl     '
+    'OutputFcn       '
+    'OutputSel       '
+    'Refine          '
+    'RelTol          '
+    'Stats           '
+    'Vectorized      '
     ];
 [m,n] = size(Names);
 names = lower(Names);
@@ -176,12 +179,20 @@ while i <= nargin
     end
     for j = 1:m
       if any(strcmp(fieldnames(arg),deblank(Names(j,:))))
-        val = getfield(arg, Names(j,:));
+        % BUG FIX: Names(j,:) is a row of the fixed-width, space-padded
+        % Names char matrix (see its definition above) - deblank() it
+        % before use as an actual field name, matching the deblank()
+        % already used for the fieldnames() comparison just above. The
+        % un-deblanked form only "worked" by accident where it was used
+        % inside eval()'d code (trailing whitespace before '=' is
+        % syntactically insignificant there), not here where it's a
+        % literal string argument to getfield/setfield.
+        val = getfield(arg, deblank(Names(j,:)));
       else
         val = [];
       end
       if ~isempty(val)
-        options = setfield(options, Names(j,:), val);
+        options = setfield(options, deblank(Names(j,:)), val);
       end
       %for future releases
 %       if any(strcmp(fieldnames(arg),deblank(Names(j,:))))
@@ -232,7 +243,7 @@ while i <= nargin
     expectval = 1;                      % we expect a value next
     
   else
-    options = setfield(options, Names(j,:), arg);
+    options = setfield(options, deblank(Names(j,:)), arg);
 %     options.(deblank(Names(j,:)))= arg;
     expectval = 0;
       
