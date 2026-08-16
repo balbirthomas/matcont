@@ -69,9 +69,23 @@ classdef EventedHandle < handle
 
     properties (Access = private)
         eventedhandle_listeners_ = struct();
+        eventedhandle_deleted_ = false;
     end
 
     methods
+        function b = isvalid(obj)
+            % Octave's 'handle' class provides no isvalid() at all
+            % (confirmed missing, unlike MATLAB where every handle
+            % subclass gets one for free) - tracked here via a flag
+            % delete() sets, since that's the only lifecycle hook
+            % Octave's handle class does support. See also
+            % GUI/OctaveCompat/isvalid.m, the function-call-syntax
+            % (isvalid(obj), not obj.isvalid()) counterpart used on
+            % graphics handles and dispatched to this method for
+            % EventedHandle-derived objects.
+            b = ~obj.eventedhandle_deleted_;
+        end
+
         function lh = addlistener(obj, eventName, callback)
             if ~ischar(eventName)
                 error('EventedHandle:addlistener:BadEventName', ...
@@ -109,6 +123,10 @@ classdef EventedHandle < handle
         end
 
         function delete(obj)
+            if obj.eventedhandle_deleted_
+                return; % already torn down - guard against double-delete
+            end
+            obj.eventedhandle_deleted_ = true;
             % Break this object's own outbound listener references -
             % see the class-level memory leak note for why this alone
             % isn't sufficient without delete() actually being called.

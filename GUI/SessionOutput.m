@@ -64,7 +64,11 @@ classdef SessionOutput
                         obj.outputlist{i}.output({xout, hout, fout}, s, ind)
                     end
                 catch error
-                    fprintf(getReport(error));
+                    % Was fprintf(getReport(error)) - MException.
+                    % getReport() is not implemented in Octave
+                    % (confirmed "not yet implemented"; same gap fixed
+                    % elsewhere in this port - see systems_standalone.m).
+                    fprintf('%s\n', error.message);
                     fprintf(2, '\n\n*** Error detected, stopping interactive output...\n\n');
                     sOutput.outputlist = {};
                     sOutput.enabled = 0;
@@ -80,7 +84,11 @@ classdef SessionOutput
                         obj.outputlist{i}.output({tpart, ypart}, [], 1:length(tpart))
                     end
                 catch error
-                    fprintf(getReport(error));
+                    % Was fprintf(getReport(error)) - MException.
+                    % getReport() is not implemented in Octave
+                    % (confirmed "not yet implemented"; same gap fixed
+                    % elsewhere in this port - see systems_standalone.m).
+                    fprintf('%s\n', error.message);
                     fprintf(2, '\n\n*** Error detected, stopping interactive output...\n\n');
                     sOutput.outputlist = {};
                     sOutput.enabled = 0;
@@ -97,7 +105,11 @@ classdef SessionOutput
                         end
                     end
                 catch error
-                    fprintf(getReport(error));
+                    % Was fprintf(getReport(error)) - MException.
+                    % getReport() is not implemented in Octave
+                    % (confirmed "not yet implemented"; same gap fixed
+                    % elsewhere in this port - see systems_standalone.m).
+                    fprintf('%s\n', error.message);
                     fprintf(2, '\n\n*** Error detected, stopping interactive output...\n\n');
                     sOutput.outputlist = {};
                     sOutput.enabled = 0;

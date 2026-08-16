@@ -38,28 +38,41 @@ classdef GUIMainPanel < handle
             
             
             obj.mainnode.makeLayoutHappen( get(obj.panelhandle, 'Position'));
-            obj.eventlistener = [ obj.session.addlistener('settingsChanged', @(srv,ev) syncValues(obj, obj.session)), ...
-                                  obj.session.addlistener('solutionChanged', @(srv,ev) syncValues(obj, obj.session))];
+            % Was [a, b] bracket-concatenation of two listener objects
+            % into an object array - Octave cannot concatenate classdef
+            % handle objects that way (confirmed: same
+            % "wrong type argument 'object'" error as LayoutNode.m's
+            % vertcat() bug and GUISelectCurveMenu.m's identical fix).
+            % A cell array is equivalent here since it's only ever
+            % iterated, never indexed as a true object array.
+            obj.eventlistener = { obj.session.addlistener('settingsChanged', @(srv,ev) syncValues(obj, obj.session)), ...
+                                  obj.session.addlistener('solutionChanged', @(srv,ev) syncValues(obj, obj.session))};
             obj.syncValues(obj.session);
-            
-            
-           
-           
+
+
+
+
            session.setInteractiveOutput(true);
            set( obj.panelhandle , 'Units','normalize', 'UserData', session); %NOTE: must be last!
            obj.session.setInteractiveOutput(true);
-            
-          oldclose = parentfigure.CloseRequestFcn;
-          parentfigure.CloseRequestFcn = @(o, e) askClose(o, e, oldclose);
-            
-        end
-        
 
-        
+          % parentfigure is a figure graphics handle - Octave's are
+          % old-style plain numeric doubles, not dot-accessible objects
+          % like modern MATLAB's, so get()/set() replace the dot-notation
+          % read/write here.
+          oldclose = get(parentfigure, 'CloseRequestFcn');
+          set(parentfigure, 'CloseRequestFcn', @(o, e) askClose(o, e, oldclose));
+
+        end
+
+
+
         function destructor(obj)
             obj.session.setInteractiveOutput(false);
             obj.session.shutdownGUI();
-            delete(obj.eventlistener)
+            for i = 1:numel(obj.eventlistener)
+                delete(obj.eventlistener{i});
+            end
             obj.mainnode.destructor();
       	    delete(obj);
         end

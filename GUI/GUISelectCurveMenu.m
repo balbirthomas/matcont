@@ -25,14 +25,23 @@ classdef GUISelectCurveMenu < handle
                end
             end
 
-            obj.eventlistener = [branchmanager.addlistener('newlist' , @(o,e) obj.configure(session,branchmanager)), ...
-                                 branchmanager.addlistener('selectionChanged' , @(o,e) obj.configure(session,branchmanager))];
+            % Was [a, b] bracket-concatenation of two listener objects
+            % into an object array - Octave cannot concatenate classdef
+            % handle objects that way (confirmed: same
+            % "wrong type argument 'object'" error as LayoutNode.m's
+            % vertcat() bug). A cell array is equivalent here since
+            % it's only ever iterated, never indexed as a true object
+            % array.
+            obj.eventlistener = {branchmanager.addlistener('newlist' , @(o,e) obj.configure(session,branchmanager)), ...
+                                 branchmanager.addlistener('selectionChanged' , @(o,e) obj.configure(session,branchmanager))};
             obj.configure(session, branchmanager);
 
         end
 
         function destructor(obj)
-           delete(obj.eventlistener);
+           for i = 1:numel(obj.eventlistener)
+               delete(obj.eventlistener{i});
+           end
            delete(obj);
         end
 
@@ -41,15 +50,20 @@ classdef GUISelectCurveMenu < handle
             len = length(list); 
             selectedIndex =  branchmanager.getSelectionIndex();
 
+            % obj.menuitems{i} is a uimenu graphics handle - Octave's
+            % are old-style plain numeric doubles, not dot-accessible
+            % objects like modern MATLAB's, so .UserData/.Enable/.Label
+            % below are all get(...,'...') instead.
             for i = 1:length(obj.menuitems)
-                set(obj.menuitems{i}, 'Enable', 'off', 'Label', obj.menuitems{i}.UserData.fullname, 'Callback' , [], 'Checked', 'off');
+                itemdata = get(obj.menuitems{i}, 'UserData');
+                set(obj.menuitems{i}, 'Enable', 'off', 'Label', itemdata.fullname, 'Callback' , [], 'Checked', 'off');
                 % check from here that LyapExp curve type is always off
 
                 for branchIndex = 1:len
                     branch = list{branchIndex};
                     selected = branchIndex == selectedIndex;
-                    if strcmp(obj.menuitems{i}.UserData.label, branch.getSolutionLabel()) && strcmp(obj.menuitems{i}.Enable, 'off')
-                        if any(strcmp(obj.menuitems{i}.Label, {'Orbit', 'ConnectionSaddle'}))
+                    if strcmp(itemdata.label, branch.getSolutionLabel()) && strcmp(get(obj.menuitems{i}, 'Enable'), 'off')
+                        if any(strcmp(get(obj.menuitems{i}, 'Label'), {'Orbit', 'ConnectionSaddle'}))
                               set(obj.menuitems{i}, 'Enable', 'on', 'Label', branch.getName(), 'Callback' , @(o,e) branchmanager.select(session, branchIndex), 'Checked', CLbool2text(selected));
                         else
                             set(obj.menuitems{i}, 'Enable', 'on', 'Label', branch.toString(), 'Callback' , @(o,e) branchmanager.select(session, branchIndex), 'Checked', CLbool2text(selected));

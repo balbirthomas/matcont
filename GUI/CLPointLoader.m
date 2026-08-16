@@ -1,4 +1,7 @@
-classdef CLPointLoader < handle
+% < handle -> < EventedHandle for Octave's missing isvalid()/
+% addlistener/notify support - see GUI/OctaveCompat/EventedHandle.m.
+% isvalid(obj.session) is checked from this class's own methods.
+classdef CLPointLoader < EventedHandle
     properties
         currentlabel;
         labelmap;

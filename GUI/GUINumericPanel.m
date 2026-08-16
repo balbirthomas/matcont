@@ -1,4 +1,7 @@
-classdef GUINumericPanel < handle
+% < handle -> < EventedHandle for Octave's missing isvalid() support -
+% see GUI/OctaveCompat/EventedHandle.m. isvalid(obj.numericpanel) is
+% checked from GUIOutputManager.m.
+classdef GUINumericPanel < EventedHandle
     properties
 
         panel;

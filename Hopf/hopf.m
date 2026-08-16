@@ -1,4 +1,4 @@
-function out = Hopf
+function out = hopf
 %
 % Hopf curve definition file for a problem in odefile
 % 

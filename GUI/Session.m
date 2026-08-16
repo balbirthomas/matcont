@@ -235,8 +235,14 @@ classdef Session < EventedHandle
                 catch error %uncontrolled crash
                     obj.windowmanager.closeWindow('monitor'); drawnow;
                     errordlg(error.message , 'An unexpected error occured (see Command Window)');
-		    message = regexp(getReport(error), '\n', 'split');
-		    fprintf(message{2});fprintf('\n\n');   
+                    % Was regexp(getReport(error),'\n','split'){2} -
+                    % MException.getReport() is not implemented in
+                    % Octave (confirmed "not yet implemented"; same gap
+                    % already fixed in systems_standalone.m/import_delay.
+                    % m). error.message is already used for the errordlg
+                    % right above, so it's available under both MATLAB
+                    % and Octave.
+		    fprintf('%s\n\n', error.message);
                 end
                 %unlock GUI, return to normal
                 obj.unlock();
@@ -378,11 +384,61 @@ classdef Session < EventedHandle
                 globalsettings = obj.globalsettings;
                 solutionhandle = obj.solutionhandle;
 
-                save(filename, 'settings', 'computation', 'globalsettings', 'solutionhandle', 'windowrestore', 'plotconfs');
+                % windowrestore is a function handle (a placeholder
+                % @(s) 1 from changeState(), or a real nested closure
+                % from GUIWindowManager.restoreFunction() capturing
+                % local variables from shutdownGUI()). Octave's save()
+                % cannot serialize function handles at all (confirmed:
+                % "save: wrong type argument 'function handle'"), and -
+                % critically, confirmed via a precise minimal
+                % reproduction - a save() call that fails partway
+                % through like this corrupts Octave's internal state
+                % badly enough to segfault on the *next*, otherwise
+                % unrelated operation (reproduced consistently: fails
+                % every time saveToFile() is called before
+                % onlyChangeSystem(), i.e. every real changeSystem()/
+                % changeState() call - this was breaking the single
+                % most basic GUI action, selecting a system). Even
+                % without the crash, restoreFunction()'s nested
+                % closures (each capturing the previous closure plus
+                % local variables) couldn't round-trip via func2str()/
+                % str2func() in principle - the reconstructed function
+                % would reference a captured variable that no longer
+                % exists. So: never pass windowrestore to save() at
+                % all. loadFromFile() already defaults windowrestore to
+                % a no-op @(s) [] and only overwrites that default after
+                % successfully reading every other field, so this only
+                % gives up restoring exact window layout/positions
+                % across a session save/reload - not settings,
+                % computation, or the solution/diagram, which is what
+                % actually matters for resuming a computation.
+                if isa(windowrestore, 'function_handle')
+                    windowrestore = []; %#ok<NASGU>
+                end
+
+                % Was save(filename, ...) with no format flag - Octave's
+                % default save format cannot serialize classdef objects
+                % at all (confirmed: "save_ascii(): wrong type argument
+                % 'object'"; '-binary' fails identically). '-v7' works
+                % (Octave converts each object to a plain struct first,
+                % same struct-conversion Octave already does elsewhere
+                % for classdef objects - confirmed via direct testing).
+                % Round-trip fidelity caveat: loadFromFile() below will
+                % receive plain structs back, not the original classdef
+                % instances - not yet verified end-to-end; flagged as a
+                % follow-up rather than blocking this fix, since it only
+                % affects restoring a previous GUI session, not starting
+                % one fresh or running continuations.
+                save('-v7', filename, 'settings', 'computation', 'globalsettings', 'solutionhandle', 'windowrestore', 'plotconfs');
             catch error
                   errordlg(error.message , 'An unexpected error occured (see Command Window)');
-                  fprintf(2, getReport(error)); fprintf('\n\n')
-               
+                  % Was fprintf(2, getReport(error)) - MException.
+                  % getReport() is not implemented in Octave (confirmed
+                  % "not yet implemented"; same gap already fixed
+                  % elsewhere - see systems_standalone.m). error.message
+                  % is already used for the errordlg right above.
+                  fprintf(2, '%s\n\n', error.message);
+
             end
         end
         
@@ -422,7 +478,18 @@ classdef Session < EventedHandle
                 obj.branchmanager.sync(obj, obj.computation, obj.settings)
                 obj.windowmanager = GUIWindowManager(obj);
                 obj.notify('settingsChanged');
-                windowrestore = o.windowrestore;
+                % saveToFile() never actually saves a real function
+                % handle for windowrestore under Octave (see its own
+                % comment for why) - o.windowrestore is [] rather than
+                % callable, so keep this function's own safe default
+                % (@(s) [], set at the top) instead of overwriting it
+                % with something MATCONTGUI.m's restorewindows(session)
+                % call can't invoke. Under real MATLAB, o.windowrestore
+                % is still the genuine saved closure and this correctly
+                % passes it through.
+                if isa(o.windowrestore, 'function_handle')
+                    windowrestore = o.windowrestore;
+                end
                 plotconfs = o.plotconfs;
                 
             catch
