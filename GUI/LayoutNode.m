@@ -21,9 +21,17 @@ classdef LayoutNode < handle
         function destructor(obj)
             nrChildren = length(obj.handles);
             if ((nrChildren > 0) && ~obj.isHandleNode())
-                children = vertcat(obj.handles{:});
-                for i = 1:length(children)
-                    children(i).destructor();
+                % Was children = vertcat(obj.handles{:}); children(i).X -
+                % Octave 9.4.0 has no support for concatenating classdef
+                % handle objects into an object array ([a;b], [a,b], and
+                % vertcat()/horzcat() all fail with "wrong type argument
+                % 'object'" - confirmed via a minimal 2-object repro,
+                % this is a genuine Octave engine gap, not MatCont code
+                % using it incorrectly). obj.handles is already a cell
+                % array, so iterating it directly is equivalent and
+                % avoids ever forming the unsupported object array.
+                for i = 1:length(obj.handles)
+                    obj.handles{i}.destructor();
                 end
             end
             delete(obj);
@@ -140,18 +148,20 @@ classdef LayoutNode < handle
                 
             else
             
-                children = vertcat(obj.handles{:});
-                whsum = sum(vertcat(children(:).wh));
+                % See destructor()'s comment: obj.handles stays a cell
+                % array (no vertcat-to-object-array) - Octave can't
+                % concatenate classdef handle objects.
+                whsum = sum(cellfun(@(c) c.wh, obj.handles));
                 if (whsum == 0), return; end
 
                 cLeft = left;
                 cBottom = bottom;
 
-                for i=length(children):-1:1
+                for i=length(obj.handles):-1:1
                    cWidth = width;
-                   cHeight = height * ( children(i).wh / whsum);
-                   children(i).distributePos( [cLeft cBottom cWidth cHeight]);
-                   cBottom = cBottom + cHeight; 
+                   cHeight = height * ( obj.handles{i}.wh / whsum);
+                   obj.handles{i}.distributePos( [cLeft cBottom cWidth cHeight]);
+                   cBottom = cBottom + cHeight;
                 end
             end
             
@@ -174,28 +184,27 @@ classdef LayoutNode < handle
                 
             else
             
-                children = vertcat(obj.handles{:});
-                
-
+                % See destructor()'s comment re: no classdef object-array
+                % concatenation under Octave.
                 cLeft = left ;
                 cBottom = bottom + height;
-                
-                
-                for i=1:length(children)
-                   whsum = sum(vertcat(children(i:end).wh));
+
+
+                for i=1:length(obj.handles)
+                   whsum = sum(cellfun(@(c) c.wh, obj.handles(i:end)));
                    if (whsum == 0), return; end
                    cWidth = width;
-                   cHeight = (cBottom - bottom) * ( children(i).wh / whsum);
-                   [w,h] = getPrefSize(children(i));
-                   
+                   cHeight = (cBottom - bottom) * ( obj.handles{i}.wh / whsum);
+                   [w,h] = getPrefSize(obj.handles{i});
+
                    if (h < cHeight)
                        cHeight = h;
                    end
-                   
-                   cBottom = cBottom - cHeight; 
-                  
-                   children(i).distributePos( [cLeft cBottom cWidth cHeight]);
-                   
+
+                   cBottom = cBottom - cHeight;
+
+                   obj.handles{i}.distributePos( [cLeft cBottom cWidth cHeight]);
+
                 end
             end                
                 
@@ -220,16 +229,17 @@ classdef LayoutNode < handle
                 obj.setPosition(h,pos);
                 
             else
-                 children = vertcat(obj.handles{:});
-                 wwsum = sum(vertcat(children(:).ww));
-                 
+                 % See destructor()'s comment re: no classdef object-array
+                 % concatenation under Octave.
+                 wwsum = sum(cellfun(@(c) c.ww, obj.handles));
+
                  cBottom = bottom;
                  cLeft = left;
-                 
-                 for i = 1:length(children)
+
+                 for i = 1:length(obj.handles)
                     cHeight = height;
-                    cWidth = width * ( children(i).ww / wwsum);
-                    children(i).distributePos(  [cLeft cBottom cWidth cHeight] );
+                    cWidth = width * ( obj.handles{i}.ww / wwsum);
+                    obj.handles{i}.distributePos(  [cLeft cBottom cWidth cHeight] );
                     cLeft = cLeft + cWidth;
                  end
                  
@@ -265,11 +275,12 @@ classdef LayoutNode < handle
                set(h,'Visible' , bool2str( bool ));
                
            else
-                children = vertcat(obj.handles{:});
-                for i = 1:length(children)
-                   children(i).setEnabled(bool); 
-                end               
-               
+                % See destructor()'s comment re: no classdef object-array
+                % concatenation under Octave.
+                for i = 1:length(obj.handles)
+                   obj.handles{i}.setEnabled(bool);
+                end
+
            end
            
         end
@@ -289,12 +300,13 @@ classdef LayoutNode < handle
                 end
                 
             else
-                children = vertcat(obj.handles{:});
-                for i = 1:length(children)
-                    children(i).applyToHandles(handlefunc);
+                % See destructor()'s comment re: no classdef object-array
+                % concatenation under Octave.
+                for i = 1:length(obj.handles)
+                    obj.handles{i}.applyToHandles(handlefunc);
                 end
-                
-            end 
+
+            end
         end
         
         function makeEmpty(obj)
@@ -422,11 +434,12 @@ classdef LayoutNode < handle
                 [w,h] = obj.getExtent(h);
 
             else
-                children = vertcat(obj.handles{:});
+                % See destructor()'s comment re: no classdef object-array
+                % concatenation under Octave.
                 w=0;h=0;
-                for i = 1:length(children)
-                    [w1,h1] = children(i).getPrefSize();
-                    
+                for i = 1:length(obj.handles)
+                    [w1,h1] = obj.handles{i}.getPrefSize();
+
                     if (obj.horizontal)
                         w = w + w1;
                         h = max(h , h1);
@@ -435,9 +448,9 @@ classdef LayoutNode < handle
                         w = max(w , w1);
                     end
                 end
-                
-            end 
-            
+
+            end
+
         end
         function [w,h] = getTruePrefSize(obj)
             
@@ -450,11 +463,12 @@ classdef LayoutNode < handle
                 [w,h] = obj.getTrueExtent(h);
 
             else
-                children = vertcat(obj.handles{:});
+                % See destructor()'s comment re: no classdef object-array
+                % concatenation under Octave.
                 w=0;h=0;
-                for i = 1:length(children)
-                    [w1,h1] = children(i).getTruePrefSize();
-                    
+                for i = 1:length(obj.handles)
+                    [w1,h1] = obj.handles{i}.getTruePrefSize();
+
                     if (obj.horizontal)
                         w = w + w1;
                         h = max(h , h1);
