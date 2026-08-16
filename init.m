@@ -4,6 +4,18 @@ function init()
 %only disable these two warnings during continuation
 warning('off', 'MATLAB:nearlySingularMatrix');
 warning('off', 'MATLAB:singularMatrix');
+% Octave raises the same conditions under different warning IDs -
+% suppress those too so behavior matches MATLAB when running under Octave.
+if exist('OCTAVE_VERSION', 'builtin')
+    warning('off', 'Octave:nearly-singular-matrix');
+    warning('off', 'Octave:singular-matrix');
+    warning('off', 'Octave:singular-matrix-div');
+    % MatCont ships its own odeget/odeset/debug (Continuer/) that
+    % intentionally shadow Octave's built-ins of the same name; the path
+    % order below ensures MatCont's own versions are the ones resolved,
+    % so this warning is expected noise, not a bug.
+    warning('off', 'Octave:shadowed-function');
+end
 
 % turn off all warnings: (old setting)
 %warning off;

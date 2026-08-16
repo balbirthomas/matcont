@@ -1,0 +1,7 @@
+# Octave/MATLAB compiled artifacts (rebuilt by init.m / pkg install)
+*.oct
+*.mex
+*.o
+
+# Octave session/history cruft
+octave-workspace
