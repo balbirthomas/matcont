@@ -1,4 +1,9 @@
-classdef CLSettingInterface < handle
+classdef CLSettingInterface < EventedHandle
+% Base changed from < handle to < EventedHandle for Octave compatibility
+% (Octave's own 'handle' has no addlistener/notify - see
+% GUI/OctaveCompat/EventedHandle.m). NumericConfig.m (a subclass of this)
+% declares an events block and calls notify(); the other subclasses of
+% CLSettingInterface don't use events and are unaffected either way.
     
     
     methods

@@ -1,4 +1,6 @@
-classdef CLSettings < handle
+% < handle -> < EventedHandle for Octave's missing addlistener/notify
+% support - see GUI/OctaveCompat/EventedHandle.m.
+classdef CLSettings < EventedHandle
     properties
        fields = struct(); 
        doWarnings = 1;

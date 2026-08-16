@@ -1,4 +1,6 @@
-classdef CLBrowserModel < handle
+% < handle -> < EventedHandle for Octave's missing addlistener/notify
+% support - see GUI/OctaveCompat/EventedHandle.m.
+classdef CLBrowserModel < EventedHandle
 
     properties
         stack

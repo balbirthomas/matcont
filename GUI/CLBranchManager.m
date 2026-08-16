@@ -1,4 +1,6 @@
-classdef CLBranchManager < handle
+% < handle -> < EventedHandle for Octave's missing addlistener/notify
+% support - see GUI/OctaveCompat/EventedHandle.m.
+classdef CLBranchManager < EventedHandle
     properties(Constant, Hidden)
         COMPCONFIGS = CompConfigurations();
         

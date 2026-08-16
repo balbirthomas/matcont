@@ -1,4 +1,6 @@
-classdef GUIDiagramOrganizerModel < handle
+% < handle -> < EventedHandle for Octave's missing addlistener/notify
+% support - see GUI/OctaveCompat/EventedHandle.m.
+classdef GUIDiagramOrganizerModel < EventedHandle
     
     properties
         diagramlist;

@@ -1,4 +1,6 @@
-classdef GUIBrowserPreviewModel < handle
+% < handle -> < EventedHandle for Octave's missing addlistener/notify
+% support - see GUI/OctaveCompat/EventedHandle.m.
+classdef GUIBrowserPreviewModel < EventedHandle
     
     properties
         %session

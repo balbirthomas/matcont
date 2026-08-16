@@ -1,4 +1,8 @@
-classdef Session < handle
+classdef Session < EventedHandle
+% Base changed from < handle to < EventedHandle for Octave compatibility
+% (Octave's own 'handle' has no addlistener/notify - see
+% GUI/OctaveCompat/EventedHandle.m). This class declares an events block
+% and calls notify() on itself below.
 % Main model of the MatCont GUI.
 % This object models the 'current state' of the MATLAB GUI. This objects holds the current 'settings',
 % the current list of available computation, the current selected computation and the current solution with the current diagram

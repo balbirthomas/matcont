@@ -1,4 +1,6 @@
-classdef GUIPlotConf < handle
+% < handle -> < EventedHandle for Octave's missing addlistener/notify
+% support - see GUI/OctaveCompat/EventedHandle.m.
+classdef GUIPlotConf < EventedHandle
 
     
     properties
