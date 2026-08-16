@@ -413,10 +413,6 @@ classdef Session < EventedHandle
                 % round-tripped - not the coordinate/parameter/option
                 % values themselves, or the solution/diagram, which is
                 % what actually matters for resuming a computation.
-                settings = sanitize_for_save(obj.settings);
-                computation = sanitize_for_save(obj.computation);
-                globalsettings = sanitize_for_save(obj.globalsettings);
-                solutionhandle = sanitize_for_save(obj.solutionhandle);
                 plotconfs = sanitize_for_save(plotconfs); %#ok<NASGU>
                 windowrestore = sanitize_for_save(windowrestore); %#ok<NASGU>
 
@@ -427,13 +423,38 @@ classdef Session < EventedHandle
                 % (Octave converts each object to a plain struct first,
                 % same struct-conversion Octave already does elsewhere
                 % for classdef objects - confirmed via direct testing).
-                % Round-trip fidelity caveat: loadFromFile() below will
-                % receive plain structs back, not the original classdef
-                % instances - not yet verified end-to-end; flagged as a
-                % follow-up rather than blocking this fix, since it only
-                % affects restoring a previous GUI session, not starting
-                % one fresh or running continuations.
-                save('-v7', filename, 'settings', 'computation', 'globalsettings', 'solutionhandle', 'windowrestore', 'plotconfs');
+                %
+                % settings/computation/globalsettings/solutionhandle are
+                % all classdef object graphs (CLSettings/ContConf_*/
+                % CLglobalsettings/CLSolutionHandler) - the earlier
+                % "round-trip fidelity not yet verified" flag on this
+                % comment turned out to matter: confirmed via a real
+                % user's crash on an ordinary restart ("error: structure
+                % has no member 'system'") that Octave's save()/load()
+                % genuinely cannot reconstruct a live object from a
+                % saved file at all, unlike MATLAB's native object
+                % (de)serialization - load() hands back an inert plain
+                % struct with the same field names but none of the
+                % original class or methods (see loadFromFile()'s own
+                % comment). Persisting them under Octave was therefore
+                % pure wasted work every single close (recursively
+                % struct-ifying deep object graphs) that loadFromFile()
+                % could only ever discard - and the discarding used to
+                % happen too late, after already corrupting the live
+                % obj.settings, which is what actually crashed. Simplest
+                % honest fix: don't save what can never come back. Under
+                % real MATLAB these 4 variables still round-trip
+                % natively as live objects, so keep saving them there -
+                % this whole exclusion is Octave-only.
+                if exist('OCTAVE_VERSION', 'builtin')
+                    save('-v7', filename, 'windowrestore', 'plotconfs');
+                else
+                    settings = obj.settings; %#ok<NASGU>
+                    computation = obj.computation; %#ok<NASGU>
+                    globalsettings = obj.globalsettings; %#ok<NASGU>
+                    solutionhandle = obj.solutionhandle; %#ok<NASGU>
+                    save('-v7', filename, 'settings', 'computation', 'globalsettings', 'solutionhandle', 'windowrestore', 'plotconfs');
+                end
             catch error
                   errordlg(error.message , 'An unexpected error occured (see Command Window)');
                   % Was fprintf(2, getReport(error)) - MException.
@@ -458,7 +479,53 @@ classdef Session < EventedHandle
                     filename = fullfile(obj.systemspath, 'session.mat');
                 end
                 o = load(filename);
-                
+
+                if ~isfield(o, 'settings')
+                    % Under Octave, saveToFile() deliberately never
+                    % persists a settings/computation/globalsettings/
+                    % solutionhandle graph at all - see that function's
+                    % own comment for the full reasoning: Octave's
+                    % save()/load() cannot round-trip a classdef object
+                    % as a live object (no equivalent of MATLAB's native
+                    % object (de)serialization - Octave silently
+                    % struct-ifies on save, and load() has no way to
+                    % revive the original class/methods from that
+                    % struct), so attempting to would be pure wasted
+                    % work every close that this function could only
+                    % ever discard anyway. This is therefore the normal,
+                    % expected shape of every session.mat saved by the
+                    % current code under Octave - starting fresh here is
+                    % correct, not an error, so no message.
+                    return
+                elseif ~isobject(o.settings)
+                    % 'settings' IS present but isn't a live object -
+                    % either an old-format file saved by this codebase
+                    % before the above fix (which did try to persist a
+                    % full object graph and got back an inert struct on
+                    % load), or a genuinely corrupted/foreign file.
+                    % Confirmed via a real user hitting this exact
+                    % scenario on an ordinary restart after a normal
+                    % previous session, from before this fix existed:
+                    % 'obj.settings = o.settings' below used to silently
+                    % corrupt the live session's settings into an
+                    % unusable struct, and the actual visible crash
+                    % ("structure has no member 'system'") surfaced
+                    % later, uncaught, in ordinary code like getSystem()
+                    % that assumes obj.settings is still a working
+                    % CLSettings object - not here, where it used to be
+                    % swallowed by this function's own try/catch, too
+                    % late to prevent the damage already done. Same safe
+                    % fallback as the version-mismatch case just below:
+                    % leave obj.settings/obj.computation untouched
+                    % (whatever Session's constructor already set up)
+                    % and skip restoring the previous session state -
+                    % but this case IS worth a note, since it means an
+                    % old save file is sitting around that will never
+                    % load cleanly (harmless, but worth knowing about).
+                    fprintf(2, 'Note: ignoring an old-format or incompatible session file (safe to delete): %s\n\n', filename);
+                    return
+                end
+
                 if obj.VERSION ~= o.settings.versionnumber
                     fprintf(2, 'warning: rejecting loading in a state from an older version of MatCont: %s\n\n', filename);
                    return 
