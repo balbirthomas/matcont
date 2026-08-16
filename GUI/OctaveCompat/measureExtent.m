@@ -55,6 +55,21 @@ if exist('OCTAVE_VERSION', 'builtin') == 0
     return
 end
 
+% Only a 'uicontrol' has a 'String' property at all - a 'uitable' (the
+% other handle type LayoutNode.m's own getExtent()/getTrueExtent()
+% treat identically to uicontrol for Extent purposes) does not, and
+% get(uitable_handle,'String') errors outright ("unknown uitable
+% property String" - confirmed via a real user's crash reaching this
+% through LayoutBox.Extent() -> LayoutNode -> a table-based preview
+% panel). Every fix in this function is specifically about how a
+% uicontrol's String affects its own Extent, so there is nothing to
+% do here for any other handle type - fall through to a plain
+% get(handle,'Extent'), unmodified.
+if ~strcmp(get(handle, 'Type'), 'uicontrol')
+    e = get(handle, 'Extent');
+    return
+end
+
 original = get(handle, 'String');
 lines = splitIntoLines(original);
 

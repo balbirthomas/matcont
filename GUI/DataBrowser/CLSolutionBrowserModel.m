@@ -22,8 +22,24 @@ classdef CLSolutionBrowserModel < handle
             obj.initIndex();
         end
         function initList(obj)
-            obj.previewdata = obj.diagram.getSolutions();
-            obj.list = obj.diagram.getCleanSolutionNames();
+            % Pass through the currently-live, in-memory solution (if
+            % any) so getSolutions() can use it directly for its own
+            % file instead of pointlessly reloading it from disk - see
+            % that function's comment for why this matters under
+            % Octave (a just-saved file can genuinely fail to reload,
+            % even though the live object computed it fine). Also
+            % build obj.list from getSolutions()'s own filtered
+            % 'loadednames' output now, rather than a separate
+            % getCleanSolutionNames() call - keeps the two lists
+            % index-aligned when a file gets skipped as unloadable.
+            sh = obj.passon.session.getSolutionHandle();
+            livepath = ''; liveobj = [];
+            if ~isempty(sh) && ~isempty(sh.solution) && ~isempty(sh.solutionpath)
+                livepath = sh.solutionpath;
+                liveobj = sh.solution;
+            end
+            [obj.previewdata, names] = obj.diagram.getSolutions(livepath, liveobj);
+            obj.list = cellfun(@(x) {x(1:end-4)}, names); % strip '.mat', matching getCleanSolutionNames()
         end
         
         function backOnTop(obj)

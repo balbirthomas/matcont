@@ -56,10 +56,68 @@ classdef CLDiagram
             path = fullfile(obj.path, sprintf('%s_%s(%i).mat', pointlabel, curvelabel, num));
         end
         
-        function solutions = getSolutions(obj)
+        function [solutions, loadednames] = getSolutions(obj, livepath, liveobj)
+            % Was a single unconditional cellfun(@(x) CompSolution.
+            % load(x), paths) - one genuinely unloadable file used to
+            % crash this whole listing, blocking the user from viewing
+            % ANY curve in the diagram. Reported by a real user
+            % clicking "View Result" right after a normal compute.
+            % Root-caused two distinct ways a saved file can fail to
+            % reload under Octave, both confirmed directly:
+            %  1. Any .mat saved by real MATLAB with an embedded
+            %     function handle or classdef object - Octave's load()
+            %     cannot deserialize that at all ("load: invalid
+            %     function handle type"). MatCont ships example diagram
+            %     data saved exactly this way, e.g. Systems/MorrisLecar/
+            %     diagram/H_H(1).mat, dated long before this port and
+            %     untouched by it - permanently unloadable under Octave,
+            %     no fix possible from MatCont's own code (same root
+            %     cause as Session.m's save/load gap - see its comment).
+            %  2. A .mat saved by *this* codebase under Octave still
+            %     fails differently: CompSolution's constructor calls
+            %     settings.copy(), but 'settings' comes back from load()
+            %     as an inert struct, not a live CLSettings object (see
+            %     Session.m's loadFromFile() for the general mechanism),
+            %     so construction itself throws ("structure has no
+            %     member 'copy'") - meaning even the user's own,
+            %     just-computed, perfectly-valid curve fails to reload.
+            %
+            % (2) has a real fix, not just a graceful skip: if this
+            % diagram's directory contains the path of the CURRENTLY
+            % LIVE, in-memory solution (session.solutionhandle.solution -
+            % kept alive there since the moment it was computed, fully
+            % functional, no serialization ever needed), use that
+            % object directly instead of pointlessly reloading it from
+            % disk. Callers pass it as livepath/liveobj; omit both to
+            % just load everything from disk (matches the old
+            % behavior, still needed for the plain-listing use case in
+            % GUIPlotConf.m).
+            %
+            % (1) has no real fix - skip and warn per-file instead, so
+            % one bad legacy file doesn't take down the whole browser.
+            % loadednames is returned alongside so
+            % CLSolutionBrowserModel.initList() can build its own name
+            % list from the same filtered set, keeping the two lists
+            % index-aligned (see that function).
+            if nargin < 3
+                livepath = ''; liveobj = [];
+            end
             names = obj.getSolutionNames();
             paths = cellfun(@(x) fullfile(obj.path, x), names, 'UniformOutput', false);
-            solutions = cellfun(@(x) CompSolution.load(x), paths, 'UniformOutput', false);
+            solutions = {};
+            loadednames = {};
+            for i = 1:numel(paths)
+                try
+                    if ~isempty(livepath) && strcmp(paths{i}, livepath)
+                        solutions{end+1} = liveobj; %#ok<AGROW>
+                    else
+                        solutions{end+1} = CompSolution.load(paths{i}); %#ok<AGROW>
+                    end
+                    loadednames{end+1} = names{i}; %#ok<AGROW>
+                catch err
+                    fprintf(2, 'Skipping unloadable solution file (%s): %s\n', paths{i}, err.message);
+                end
+            end
         end
         
         function [s, message] = renameSolution(obj, session, oldname, newname, solution)
