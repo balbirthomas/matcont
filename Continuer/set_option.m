@@ -1,6 +1,14 @@
 function varargout= set_option(varargin)
-% SET_OPTION Application M-file 
-% last change on 13/11/02 11:38  
+% SET_OPTION Application M-file
+% last change on 13/11/02 11:38
+%
+% str2mat() (unimplemented in Octave) was stripped from all 14
+% call sites in this file (all str2mat(str)/str2mat(sprintf(...)),
+% single-argument) - same fix and same verification as
+% Continuer/contmrg.m in Stage 1: with a single already-char
+% argument, str2mat() is a pure no-op pass-through (confirmed
+% isequal(str2mat(s), s) under MATLAB semantics), so dropping the
+% wrapper is behavior-preserving.
 global gds path_sys MC;
 if nargin ==1
     h=varargin{1};
@@ -173,7 +181,7 @@ case 'ActiveParams'
             return
         else
             st(x) = '';str = mat2str(st);
-            val = sort(str2num(str2mat(str)));
+            val = sort(str2num(str));
             gds.options = contset(gds.options, 'ActiveParams' ,val);
             save(file,'gds');
         end            
@@ -185,12 +193,12 @@ case 'ActiveParams'
             str = mat2str(gds.options.ActiveParams);
         end
         if (size(gds.options.ActiveParams,2)==1)
-           val = sort(str2num(str2mat(sprintf('[%s%c%s]',str,char(32),num))));
+           val = sort(str2num(sprintf('[%s%c%s]',str,char(32),num)));
            gds.options = contset(gds.options, 'ActiveParams' ,val);   
            save(file,'gds');
         else
             str(end) = '';
-            val = sort(str2num(str2mat(sprintf('%s%c%s]',str,char(32),num))));
+            val = sort(str2num(sprintf('%s%c%s]',str,char(32),num)));
             gds.options = contset(gds.options, 'ActiveParams' ,val);
             save(file,'gds');
         end
@@ -213,7 +221,7 @@ case 'ActiveUParams'
             return
         else
             st(x) = '';str = mat2str(st);
-            val = sort(str2num(str2mat(str)));
+            val = sort(str2num(str));
             gds.options = contset(gds.options, 'ActiveUParams' ,val);
             save(file,'gds');
         end            
@@ -225,12 +233,12 @@ case 'ActiveUParams'
             str = mat2str(gds.options.ActiveUParams);
         end
         if (size(gds.options.ActiveUParams,2)==1)
-           val = sort(str2num(str2mat(sprintf('[%s%c%s]',str,char(32),num))));
+           val = sort(str2num(sprintf('[%s%c%s]',str,char(32),num)));
            gds.options = contset(gds.options, 'ActiveUParams' ,val);   
            save(file,'gds');
         else
             str(end) = '';
-            val = sort(str2num(str2mat(sprintf('%s%c%s]',str,char(32),num))));
+            val = sort(str2num(sprintf('%s%c%s]',str,char(32),num)));
             gds.options = contset(gds.options, 'ActiveUParams' ,val);
             save(file,'gds');
         end
@@ -254,7 +262,7 @@ case 'ActiveSParams'
             return
         else
             st(x) = '';str = mat2str(st);
-            val = sort(str2num(str2mat(str)));
+            val = sort(str2num(str));
             gds.options = contset(gds.options, 'ActiveSParams' ,val);
             save(file,'gds');
         end            
@@ -266,12 +274,12 @@ case 'ActiveSParams'
             str = mat2str(gds.options.ActiveSParams);
         end
         if (size(gds.options.ActiveSParams,2)==1)
-           val = sort(str2num(str2mat(sprintf('[%s%c%s]',str,char(32),num))));
+           val = sort(str2num(sprintf('[%s%c%s]',str,char(32),num)));
            gds.options = contset(gds.options, 'ActiveSParams' ,val);   
            save(file,'gds');
         else
             str(end) = '';
-            val = sort(str2num(str2mat(sprintf('%s%c%s]',str,char(32),num))));
+            val = sort(str2num(sprintf('%s%c%s]',str,char(32),num)));
             gds.options = contset(gds.options, 'ActiveSParams' ,val);
             save(file,'gds');
         end
@@ -295,7 +303,7 @@ case 'ActiveSParam'
             return
         else
             st(x) = '';str = mat2str(st);
-            val = sort(str2num(str2mat(str)));
+            val = sort(str2num(str));
             gds.options = contset(gds.options, 'ActiveSParam' ,val);
             save(file,'gds');
         end            
@@ -307,12 +315,12 @@ case 'ActiveSParam'
             str = mat2str(gds.options.ActiveSParam);
         end
         if (size(gds.options.ActiveSParam,2)==1)
-           val = sort(str2num(str2mat(sprintf('[%s%c%s]',str,char(32),num))));
+           val = sort(str2num(sprintf('[%s%c%s]',str,char(32),num)));
            gds.options = contset(gds.options, 'ActiveSParam' ,val);   
            save(file,'gds');
         else
             str(end) = '';
-            val = sort(str2num(str2mat(sprintf('%s%c%s]',str,char(32),num))));
+            val = sort(str2num(sprintf('%s%c%s]',str,char(32),num)));
             gds.options = contset(gds.options, 'ActiveSParam' ,val);
             save(file,'gds');
         end
@@ -348,12 +356,12 @@ case 'IgnoreSingularity'
             return
         end
         if (size(gds.options.IgnoreSingularity,2)==1)
-           val = str2num(str2mat(sprintf('[%s%c%s]',str,char(32),num)));
+           val = str2num(sprintf('[%s%c%s]',str,char(32),num));
            gds.options = contset(gds.options, 'IgnoreSingularity' ,val);   
            save(file,'gds');
         else
             str(end) = '';
-            val = str2num(str2mat(sprintf('%s%c%s]',str,char(32),num)));
+            val = str2num(sprintf('%s%c%s]',str,char(32),num));
             gds.options = contset(gds.options, 'IgnoreSingularity' ,val);   
             save(file,'gds');
         end
