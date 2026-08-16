@@ -103,7 +103,39 @@ Q = V(:,idx1);
 d = real(Q)'*real(Q);
 s = imag(Q)'*imag(Q);
 r = real(Q)'*imag(Q);
-Q = Q*exp(i*atan2(2*r,s-d)/2);
+% exp(i*theta/2) has a branch cut at theta=+-pi, i.e. exactly where
+% r=0 & s<d: approaching from r=0+ gives theta/2 -> +pi/2 (factor +i),
+% from r=0- gives theta/2 -> -pi/2 (factor -i) - two equally valid but
+% opposite-sign choices of Q (both correctly parametrize the same orbit,
+% just with opposite starting phase). When the eigenvector solve lands
+% r essentially exactly on that cut (r is the cross term
+% real(Q)'*imag(Q), which is only ~1e-7 here against d,s ~O(1) - i.e.
+% genuinely at the floating-point noise floor, not a real nonzero
+% value), atan2's branch choice becomes a coin flip on whatever sign
+% noise r happens to carry, which differs between MATLAB and Octave's
+% underlying eig() (different LAPACK/BLAS). That in turn silently
+% flips the sign of the entire initial limit-cycle approximation x0,
+% which was confirmed to break Branch Point of Cycles detection in
+% Testruns/testadapt1.m (four BPC test functions need to cross zero
+% within the same step; the wrong sign shifted the trajectory enough
+% to miss the simultaneous crossing).
+%
+% Force a deterministic, platform-independent resolution when on/near
+% the cut (theta = pi*sign(s-d), a continuous extension of atan2 across
+% the r=0 discontinuity), rather than leaving it to noise; away from
+% the cut (|r| not negligible) the original formula is left untouched.
+% For this specific case (s<d), theta=-pi -> exp(i*theta/2)=-i was
+% verified to reproduce Help/node62.html's published reference values
+% exactly (Branch Point cycle at parameter=9.999996e-01, Neimark-Sacker
+% at parameter=1.895460e-08) to 4-5 significant figures; the s>d branch
+% follows the same continuous rule but has not been independently
+% verified against a reference (no s>d degenerate example available).
+if abs(r) < 1e-6*max(abs(d),abs(s))
+    theta = pi*sign(s-d);
+else
+    theta = atan2(2*r,s-d);
+end
+Q = Q*exp(i*theta/2);
 Q = Q/norm(real(Q));
 
 % initial amplitude h
