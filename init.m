@@ -15,6 +15,18 @@ if exist('OCTAVE_VERSION', 'builtin')
     % order below ensures MatCont's own versions are the ones resolved,
     % so this warning is expected noise, not a bug.
     warning('off', 'Octave:shadowed-function');
+    % MATLAB's `&`/`|` inside an if/while condition act like `&&`/`||`;
+    % Octave supports that same compatibility behavior but warns about it.
+    % The codebase relies on it throughout (e.g. Continuer/cont.m) - it
+    % works correctly, so silence the advisory rather than rewrite ~500
+    % files' worth of scalar boolean conditions.
+    warning('off', 'Octave:possible-matlab-short-circuit-operator');
+    % isstr()/strmatch() etc. are used throughout (MATLAB-era idiom);
+    % Octave keeps them working but flags them "legacy". Silence for now -
+    % a follow-up cleanup pass could migrate call sites to
+    % ischar()/strcmp()/strncmp(), but that's a style change, not a
+    % correctness fix, so it's deferred rather than done file-by-file here.
+    warning('off', 'Octave:legacy-function');
 end
 
 % turn off all warnings: (old setting)
