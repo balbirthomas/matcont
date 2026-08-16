@@ -1,4 +1,4 @@
-function GUI(x)
+function MATCONTGUI(x)
 % This function contructs the MatCont GUI. It creates 'Session' and launches the Main Window. This function also creates the menu of the main window.
 % x is a number and is the number of arguments passed along the main driver function.
 %
