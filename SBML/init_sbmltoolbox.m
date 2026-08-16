@@ -54,55 +54,52 @@ function succes = init_sbmltoolbox()
         % Debian's sbmltoolbox package installs them under
         % /usr/share/SBMLToolbox, which isn't on Octave's default path.
         %
-        % Two things had to be got right here, found the hard way:
+        % libsbml5-octave ships its own
+        % /usr/share/octave/site/m/libsbml5/getDefaultValues.m, called
+        % internally by TranslateSBML's compiled MEX code, and
+        % SBMLToolbox ships a different, incompatible function of the
+        % *same name* several directories down (for the unrelated
+        % purpose of constructing blank default SBML structs, not a MEX
+        % callback target). addpath()'s default prepend behavior puts a
+        % genpath()'d SBMLToolbox tree ahead of Octave's own default
+        % path, so SBMLToolbox's version wins the name collision and
+        % corrupts the TranslateSBML/getDefaultValues MEX call -
+        % confirmed to segfault Octave outright, not just error.
         %
-        % 1. libsbml5-octave ships its own
-        %    /usr/share/octave/site/m/libsbml5/getDefaultValues.m, called
-        %    internally by TranslateSBML's compiled MEX code, and
-        %    SBMLToolbox ships a different, incompatible function of the
-        %    *same name* (MATLAB_SBML_Structure_Functions/
-        %    structFieldnames/getDefaultValues.m, for a wholly unrelated
-        %    purpose - constructing blank default SBML structs, not a MEX
-        %    callback target). If that directory is prepended (addpath's
-        %    default), it shadows libsbml5-octave's version and corrupts
-        %    the TranslateSBML/getDefaultValues MEX call - confirmed to
-        %    segfault Octave outright, not just error.
-        %
-        %    Fix: add every SBMLToolbox directory with '-end' (append,
-        %    not prepend), so Octave's own already-correct default-path
-        %    resolution for shared names keeps priority, while
-        %    SBMLToolbox's uniquely-named functions remain reachable as
-        %    a fallback. Do NOT "fix" this by re-addpath()-ing
-        %    libsbml5-octave's own directory to force priority instead -
-        %    that directory also contains a *different*
-        %    TranslateSBML.m (a non-entry-point internal helper, not the
-        %    compiled .mex), and prepending it shadows the real
-        %    TranslateSBML entry point with that broken helper instead.
-        %
-        % 2. GetAllParameters (AccessModel/) calls into
-        %    isValidSBML_Model (Validate_MATLAB_SBML_Structures/), which
-        %    calls into isValidLevelVersionCombination
-        %    (.../structFieldnames/), which calls into isIntegralNumber
-        %    (Convenience/) - i.e. this needs several of SBMLToolbox's
-        %    top-level directories, not just AccessModel/. Discovered
-        %    incrementally by running against SBML/test.xml; if a future
-        %    SBML/*.m call chain needs another top-level SBMLToolbox
-        %    directory not listed here, add it the same way (append,
-        %    never prepend, and verify against test.xml before trusting
-        %    it - a segfault won't necessarily explain itself).
+        % Fix: add the whole SBMLToolbox tree with '-end' (append, not
+        % prepend), so Octave's own already-correct default-path
+        % resolution for shared names keeps priority, while
+        % SBMLToolbox's uniquely-named functions (GetAllParameters,
+        % AnalyseSpecies, etc. - several call chains deep into
+        % MATLAB_SBML_Structure_Functions/) remain reachable as a
+        % fallback. Do NOT "fix" this by re-addpath()-ing
+        % libsbml5-octave's own directory to force priority instead -
+        % that directory also contains a *different* TranslateSBML.m (a
+        % non-entry-point internal helper, not the compiled .mex), and
+        % prepending it shadows the real TranslateSBML entry point with
+        % that broken helper instead.
         deb_sbmltoolbox_dir = '/usr/share/SBMLToolbox';
         if exist(deb_sbmltoolbox_dir, 'dir')
-            addpath(fullfile(deb_sbmltoolbox_dir, 'AccessModel'), '-end');
-            addpath(fullfile(deb_sbmltoolbox_dir, 'Simulation'), '-end');
-            addpath(fullfile(deb_sbmltoolbox_dir, 'MATLAB_SBML_Structure_Functions'), '-end');
-            addpath(fullfile(deb_sbmltoolbox_dir, 'Validate_MATLAB_SBML_Structures'), '-end');
-            addpath(fullfile(deb_sbmltoolbox_dir, 'MATLAB_SBML_Structure_Functions', 'structFieldnames'), '-end');
-            addpath(fullfile(deb_sbmltoolbox_dir, 'Convenience'), '-end');
+            addpath(genpath(deb_sbmltoolbox_dir), '-end');
             succes = test_libsbml();
         end
         addpath(sbml_dir);
     end
-    
+
+    if succes && exist('OCTAVE_VERSION', 'builtin') && ~exist('syms', 'file')
+        % SBML/gds_from_sbml.m (and the deprecated create_from_sbml.m)
+        % use syms()/jacobian()/diff() from the Symbolic Math Toolbox.
+        % Under Octave this comes from the separate octave-symbolic
+        % package and needs an explicit pkg load (unlike MATLAB, where
+        % a licensed toolbox's functions are just directly callable).
+        try
+            pkg('load', 'symbolic');
+        catch
+            % leave succes as-is; gds_from_sbml() will fail loudly and
+            % specifically on the first syms() call if this didn't work
+        end
+    end
+
     if ~succes
         % still no succes!
         % display some helpfull information to the user

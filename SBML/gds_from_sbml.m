@@ -193,7 +193,13 @@ assert(rule_applied == 0, ...
 end
 
 function formula = replace_nthroot_by_power(formula)
-match='\<nthroot\s*(';
+% BUG FIX: the '(' here needs escaping - unescaped, a regex engine
+% reads it as the start of an (unclosed) capture group rather than a
+% literal '(' character, which is unambiguously wrong regardless of
+% platform (Octave errors on it outright: "missing closing
+% parenthesis"; even where a regex engine tolerates a trailing
+% unmatched '(', that's an engine quirk, not a valid pattern).
+match='\<nthroot\s*\(';
 replacement='power(';
 pos = regexp(formula,match,'once');
 while ~isempty(pos)
