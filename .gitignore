@@ -5,3 +5,6 @@
 
 # Octave session/history cruft
 octave-workspace
+
+# Live working scratchpad for this port - not project history, never tracked
+TODO.md
