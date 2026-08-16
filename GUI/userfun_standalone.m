@@ -58,7 +58,14 @@ if isfield(gds,'userfunction')%userfunctions already exists
     gds.options.UserfunctionsInfo(dim+1).label = label;
     gds.options.UserfunctionsInfo(dim+1).name = name;
     gds.options.UserfunctionsInfo(dim+1).state = 1;
-    gds.userfunction{dim+1} = get(handles.edituserfunction,'String');
+    % normalize_multiline_string (defined in systems_standalone.m,
+    % reused here via the feval switchyard): edituserfunction is the
+    % same kind of multi-line-capable edit box (Max=40) as
+    % systems_standalone.m's equations box, and Octave's uicontrol
+    % does not round-trip multi-row 'String' content as a padded char
+    % matrix the way MATLAB's does (confirmed via direct testing - see
+    % systems_standalone.m's ok_Callback for the full explanation).
+    gds.userfunction{dim+1} = systems_standalone('normalize_multiline_string', get(handles.edituserfunction,'String'));
     i = find(strcmp(namestr,name));
     if i
         button = questdlg('Userfunction already exist! Do you want to continue? If you press yes to continue, you will overwrite the existing userfunction',...
@@ -72,7 +79,7 @@ if isfield(gds,'userfunction')%userfunctions already exists
             gds.options.UserfunctionsInfo(dim+1) = [];
             gds.options.UserfunctionsInfo(i).label = label;
             gds.options.UserfunctionsInfo(i).name = name;
-            gds.userfunction{i} = get(handles.edituserfunction,'String');
+            gds.userfunction{i} = systems_standalone('normalize_multiline_string', get(handles.edituserfunction,'String'));
         end
     end
     if find(strcmp(labelstr,label))
@@ -83,7 +90,7 @@ if isfield(gds,'userfunction')%userfunctions already exists
     end
 else
     gds.options.UserfunctionsInfo=[];
-    gds.userfunction{1}=get(handles.edituserfunction,'String');
+    gds.userfunction{1}=systems_standalone('normalize_multiline_string', get(handles.edituserfunction,'String'));
     gds.options.UserfunctionsInfo.label = label;
     gds.options.UserfunctionsInfo.name  = name;
     gds.options.UserfunctionsInfo.state = 1;
@@ -199,7 +206,7 @@ if isfield(gds,'userfunction')%userfunctions already exists
     gds.options.UserfunctionsInfo(i).label = label;
     gds.options.UserfunctionsInfo(i).name = nameu;
     gds.options.UserfunctionsInfo(i).state = 1;
-    gds.userfunction{i}=get(handles.edituserfunction,'String');
+    gds.userfunction{i}=systems_standalone('normalize_multiline_string', get(handles.edituserfunction,'String'));
 end
 load_listbox1(handles);
 

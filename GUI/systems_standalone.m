@@ -76,7 +76,13 @@ set(fig,'Color',get(0,'DefaultUicontrolBackgroundColor'));
     end
 
     movegui(fig, 'center');
-    fig.Position(3) = fig.Position(3)*1.4;
+    % Was fig.Position(3) = fig.Position(3)*1.4; - dot-notation property
+    % access on a figure handle is modern-MATLAB-only (Octave's figure
+    % handles are old-style plain numeric doubles). get()/set() is the
+    % universal form.
+    figpos = get(fig, 'Position');
+    figpos(3) = figpos(3)*1.4;
+    set(fig, 'Position', figpos);
     set(fig, 'visible', 'on');
     gds.ok = false;
     
@@ -85,7 +91,13 @@ elseif ischar(varargin{1}) % INVOKE NAMED SUBFUNCTION OR CALLBACK
     try
 		[varargout{1:nargout}] = feval(varargin{:}); % FEVAL switchyard
 	catch ME
-        fprintf(getReport(ME));
+        % Was fprintf(getReport(ME)) - MException.getReport() is not
+        % implemented in Octave (confirmed: 'getReport' undefined /
+        % "not yet implemented"), which masked every real callback
+        % error behind that message instead of showing it. ME.message
+        % is already used right below for the errordlg, so it's
+        % available under both MATLAB and Octave.
+        fprintf('%s\n', ME.message);
         %disp(ME)
 		errordlg(ME.message,mfilename);
 %         delete(driver_window);  
@@ -111,7 +123,18 @@ end
 
 original_cor=filterspaces(get(handles.coordinates,'String'));
 original_pa=filterspaces(get(handles.parameters,'String'));
-original_equations=deblank(get(handles.sys,'String'));
+% Was deblank(get(handles.sys,'String')) - the rest of this file
+% (renameforsym, replace_sys_input, ...) expects a padded char matrix,
+% one equation per row, matching classic MATLAB multi-line uicontrol
+% behavior. Confirmed via direct testing that Octave's uicontrol does
+% NOT round-trip multi-row 'String' content that way: a multi-row char
+% matrix set via set() comes back from get() joined into a single row
+% by a literal '|'; other ways of populating it (cell array, embedded
+% '\n') round-trip differently again. normalize_multiline_string()
+% handles every shape observed so downstream row-based parsing sees
+% the same padded char matrix regardless of how Octave's widget
+% actually stored it.
+original_equations=deblank(normalize_multiline_string(get(handles.sys,'String')));
 [equations, cor, pa] = renameforsym(original_equations, original_cor, original_pa);
 
 gds.equations = equations;
@@ -350,7 +373,11 @@ while feof(fid_read)==0
         end
     end
 end
-newlines = strfind(filecontent, 10);
+% Was strfind(filecontent, 10) - MATLAB tolerates a bare numeric
+% pattern (implicitly treated as the char code), Octave's strfind
+% strictly requires a char/cellstr pattern ("PATTERN must be a string
+% or cell array of strings"). char(10) is the newline this was after.
+newlines = strfind(filecontent, char(10));
 newline = newlines(1);
 gds.filecontent = filecontent(newline+1:end);
 
@@ -1517,4 +1544,26 @@ end
 function result = toGdsStruct(str)
     items = strsplit(str, ',');
     result = [items', num2cell(zeros(length(items), 1))];
+
+function out = normalize_multiline_string(s)
+% Normalizes a multi-line uicontrol 'String' value into a padded char
+% matrix, one line per row - see the comment at ok_Callback's call site
+% for why this is needed under Octave. Handles every shape confirmed by
+% direct testing: a cell array of lines (round-trips as-is), a char
+% matrix already (kept as-is), and a single row that's actually several
+% lines joined by '\n' or by Octave's own '|' line-join convention.
+if iscell(s)
+    lines = s;
+elseif ischar(s) && size(s,1) > 1
+    out = s;
+    return
+elseif ischar(s) && any(s == char(10))
+    lines = strsplit(s, char(10));
+elseif ischar(s) && any(s == '|')
+    lines = strsplit(s, '|');
+else
+    out = s;
+    return
+end
+out = char(lines);
 

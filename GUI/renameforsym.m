@@ -1,4 +1,4 @@
-function [equations, co, pa] = rsym(equations, co, pa)
+function [equations, co, pa] = renameforsym(equations, co, pa)
     if ~isempty(co)
         co = strsplit(co, ',');
     else
@@ -17,7 +17,18 @@ function [equations, co, pa] = rsym(equations, co, pa)
     
     eqn = cell(1, size(equations, 1));
     for row = 1:size(equations, 1)
-        eqn{row} = filterspaces(equations(row, :));
+        % Leading space pad: works around a genuine Octave regexprep
+        % bug (confirmed via minimal reproduction, not a MatCont logic
+        % error). Pattern '(^|\W)tok(\W|$)' with replacement
+        % '$1tok2$2': when $1 matches via the zero-width '^' branch
+        % while $2 captures a real \W character, Octave places $2's
+        % text BEFORE the replacement instead of after (e.g. "a'"
+        % becomes "'XXX" instead of "XXX'"). The reverse (real $1,
+        % zero-width $2 from '$') is unaffected. Padding with a
+        % leading space guarantees $1 always matches the real '\W'
+        % branch, never '^', sidestepping the bug entirely. Stripped
+        % back off below before building the result.
+        eqn{row} = [' ' filterspaces(equations(row, :))];
         %maxlen = max(maxlen, length(eqn{row}));
     end
     for rename = [renamings_co, renamings_pa]
@@ -26,8 +37,9 @@ function [equations, co, pa] = rsym(equations, co, pa)
     end
     maxlen = 0;
     for row = 1:size(equations, 1)
+        eqn{row} = eqn{row}(2:end); % strip the leading pad back off
         maxlen = max(maxlen, length(eqn{row}));
-    end    
+    end
     equations = repmat(' ', size(equations, 1), maxlen);
     for row = 1:size(equations, 1)
         equations(row, :) = [eqn{row},   repmat(' ', 1, maxlen - length(eqn{row}))];
