@@ -1598,6 +1598,15 @@ if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgr
 end
 % --- toGdsStruct('x,y,z')  ->      {'x'    [0], 'y'    [0], 'z'    [0]}
 function result = toGdsStruct(str)
+    % Same fix as GUI/systems_standalone.m's own toGdsStruct() - see
+    % its comment for the full story (a real user hit this exact crash
+    % creating a new system with no parameters; strsplit('', ',')
+    % doesn't return an empty list, it returns one bogus empty-named
+    % entry, and a non-string str errors outright under Octave).
+    if isempty(str)
+        result = cell(0, 2);
+        return
+    end
     items = strsplit(str, ',');
     result = [items', num2cell(zeros(length(items), 1))];
 

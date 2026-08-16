@@ -1553,6 +1553,24 @@ if ispc && isequal(get(hObject,'BackgroundColor'), get(0,'defaultUicontrolBackgr
 end
 % --- toGdsStruct('x,y,z')  ->      {'x'    [0], 'y'    [0], 'z'    [0]}
 function result = toGdsStruct(str)
+    % Was an unconditional strsplit(str, ',') - guards against two
+    % things found via a real user creating a new system with no
+    % parameters: (1) str can genuinely be '' (e.g. a system with no
+    % parameters at all - confirmed a real, supported case, the
+    % dialog's own questdlg explicitly allows continuing without any),
+    % and strsplit('', ',') does NOT return an empty list the way one
+    % might expect - it returns {['']}, a single element containing an
+    % empty string (confirmed via direct testing), which would
+    % otherwise silently create one bogus parameter/coordinate named ''
+    % instead of correctly representing zero of them. (2) if str
+    % somehow isn't a proper string at all, strsplit() errors outright
+    % under Octave ("S and DEL must be string values") rather than
+    % coercing - callers should always pass a real string now (see
+    % renameforsym.m's own fix), but this stays defensive regardless.
+    if isempty(str)
+        result = cell(0, 2);
+        return
+    end
     items = strsplit(str, ',');
     result = [items', num2cell(zeros(length(items), 1))];
 

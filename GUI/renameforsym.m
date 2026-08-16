@@ -44,11 +44,27 @@ function [equations, co, pa] = renameforsym(equations, co, pa)
     for row = 1:size(equations, 1)
         equations(row, :) = [eqn{row},   repmat(' ', 1, maxlen - length(eqn{row}))];
     end
+    % Was: co/pa left as the stale empty CELL ARRAY {} (assigned at the
+    % top of this function) whenever there were no coordinates/
+    % parameters to rename - the strjoin() reassignment to a real
+    % string was skipped entirely by the isempty() guard, since
+    % renamings_co/renamings_pa are also empty in that case. Every
+    % caller of this function expects co/pa to come back as strings
+    % (e.g. systems_standalone.m immediately does
+    % gds.parameters = toGdsStruct(pa), and toGdsStruct calls
+    % strsplit(pa, ',') unconditionally) - a stale {} reaching
+    % strsplit() fails outright ("strsplit: S and DEL must be string
+    % values"), reported by a real user creating a new system with no
+    % parameters. Always reassign to a real (possibly empty) string.
     if ~isempty(renamings_co)
         co = strjoin(renamings_co(2,:), ',');
+    else
+        co = '';
     end
     if ~isempty(renamings_pa)
         pa = strjoin(renamings_pa(2,:), ',');
+    else
+        pa = '';
     end
     
 end
