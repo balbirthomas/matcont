@@ -90,10 +90,22 @@ void mexFunction (int nlhs, mxArray *plhs[], int nrhs, const mxArray *prhs[]) {
 	wp = mxGetPr(thisfield);	/* Derivative weights of collocation points */
     /* Kronecker product of the derivative weights and the identity matrix */
 	wploc = calloc(mxGetN(thisfield)*mxGetM(thisfield),sizeof(double));
-	thisfield = mxGetFieldByNumber(prhs[6],0,57);
-	BPC_psi = mxGetPr(thisfield);	/* BPC_psi */
-	thisfield = mxGetFieldByNumber(prhs[6],0,58);
-	BPC_phi = mxGetPr(thisfield);	/* BPC_phi */
+	/* BUG FIX: this used to read struct fields 57/58 by *position*
+	   (mxGetFieldByNumber), commented as "BPC_psi"/"BPC_phi" but which
+	   are actually lds.BPC_psi/lds.BPC_phi - unrelated fields used by a
+	   different (locateBPC) code path, initialized to constant all-ones
+	   arrays. The bordering vectors this Jacobian assembly actually
+	   needs are lds.BP_psi/lds.BP_phi (no "C"), per BVP_BPC_jac_f.m
+	   ("... lds.BP_psi(...)'") and BVP_BPC_jac_ic.m ("lds.BP_phi(...)"),
+	   the pure-.m reference implementation of this same Jacobian used
+	   by LimitCycle/fixedperiodlimitcycle.m. Fetch by name (also more
+	   robust than a hardcoded position, which depends on lds' exact
+	   field-insertion order) so the intended fields are read regardless
+	   of where they land in the struct. */
+	thisfield = mxGetField(prhs[6],0,"BP_psi");
+	BPC_psi = mxGetPr(thisfield);
+	thisfield = mxGetField(prhs[6],0,"BP_phi");
+	BPC_phi = mxGetPr(thisfield);
 
     /* Sparse matrix as returnvalue */
 	plhs[0] = mxCreateSparse(ncoords+1,ncoords+1,ncoords*ncoords,mxREAL);
