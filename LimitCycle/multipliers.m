@@ -9,7 +9,13 @@ p = speye(q);
 r = lds.col_coords;
 for i=lds.tsts
   sJ = J(r,lds.nphase+r);
-  [sl,su] = lu(sJ);
+  % sJ is a small (ncol*nphase-sized) block - factor it densely rather
+  % than as sparse. Octave's 2-output sparse lu() is explicitly flagged
+  % unreliable ("function may fail when called with less than 4 output
+  % arguments and a sparse input"); dense lu() with 2 outputs is the
+  % standard, unambiguous partial-pivoted factorization on both MATLAB
+  % and Octave, and is negligible cost at this block size.
+  [sl,su] = lu(full(sJ));
   p(r,r) = inv(sl);
   r = r+lds.ncol_coord;
 end

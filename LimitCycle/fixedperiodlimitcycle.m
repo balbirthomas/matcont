@@ -197,9 +197,10 @@ global lds
   case 2
     [x0,p,T] = rearr(x);  
     J = BVP_jac('BVP_PD_jac_f','BVP_PD_jac_bc','BVP_PD_jac_ic',x0,p,T,1,1);
-    [LJ,UJ] = lu(J);
+    % 3-output sparse-safe lu() form (L*U = P*J) - see limitcycle.m for why.
+    [LJ,UJ,PJ,QJ] = lu(J);
     b = []; b(lds.ncoords+1)=1; b=b';
-    ss = UJ\(LJ\b);
+    ss = QJ*(UJ\(LJ\(PJ*b)));
     lds.PD_phi = reshape(ss(lds.coords),lds.nphase,lds.tps);
     s.data.phi = lds.PD_phi(lds.coords);
     s.data.pdcoefficient = nf_PD(x);

@@ -185,10 +185,12 @@ end
 
 %J = BVP_jac2('BVP_PD_jac_f','BVP_PD_jac_bc','BVP_PD_jac_ic',xt,p,T,1,1);
 J = BVP_jac('BVP_PD_jac',x0,p,T,1,1);
-[LJ,UJ] = lu(J);
+% 3-output sparse-safe lu() form (L*U = P*J) - see LimitCycle/limitcycle.m
+% for why 2-output lu() on sparse input is avoided.
+[LJ,UJ,PJ,QJ] = lu(J);
 b = []; b(lds.ncoords+1)=1; b=b';
-wext = LJ'\(UJ'\b);
-vext = UJ\(LJ\b);
+wext = PJ'*(LJ'\(UJ'\(QJ'*b)));
+vext = QJ*(UJ\(LJ\(PJ*b)));
 % %compute borders
 
 v1 = vext(1:lds.ncoords);

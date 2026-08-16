@@ -39,10 +39,12 @@ Jjac=[Jjac p;q.' 0];
 
 
 
-[LJ,UJ] = lu(Jjac);
+% 3-output sparse-safe lu() form (L*U = P*Jjac) - see
+% LimitCycle/limitcycle.m for why 2-output lu() on sparse input is avoided.
+[LJ,UJ,PJ,QJ] = lu(Jjac);
 
-wext = LJ'\(UJ'\b);
-vext = UJ \(LJ\b);
+wext = PJ'*(LJ'\(UJ'\(QJ'*b)));
+vext = QJ*(UJ\(LJ\(PJ*b)));
 ups = reshape(xt,lds.nphase,lds.tps);
 %rescale vext
 v1 = vext(1:lds.ncoords);

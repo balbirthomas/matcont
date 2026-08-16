@@ -195,9 +195,15 @@ global lds
   case 2
     [x0,p,T] = rearr(x);  
     J = BVP_jac('BVP_PD_jac',x,p,T,1,1);
-    [LJ,UJ] = lu(J);
+    % Use the 3-output sparse-safe lu() form (L*U = P*J): Octave's 2-output
+    % lu() on a sparse input is explicitly documented as potentially
+    % unreliable ("function may fail when called with less than 4 output
+    % arguments and a sparse input"), unlike MATLAB's. Keeping J sparse
+    % (rather than densifying, which would not scale to large systems)
+    % requires threading the row permutation P through the solve below.
+    [LJ,UJ,PJ,QJ] = lu(J);
     b = []; b(lds.ncoords+1)=1; b=b';
-    ss = UJ\(LJ\b);
+    ss = QJ*(UJ\(LJ\(PJ*b)));
     lds.PD_phi = reshape(ss(lds.coords),lds.nphase,lds.tps);
     s.data.phi = lds.PD_phi(lds.coords);
     s.data.pdcoefficient = nf_PD(x);

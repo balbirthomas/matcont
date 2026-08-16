@@ -6,10 +6,12 @@ global lds
 [xt,p,T] = rearr(x);
 pt = num2cell(p);
 J = BVP_jac('BVP_PD_jac',xt,p,T,1,1);
-[LJ,UJ] = lu(J);
+% 3-output sparse-safe lu() form (L*U = P*J) - see LimitCycle/limitcycle.m
+% for why 2-output lu() on sparse input is avoided.
+[LJ,UJ,PJ,QJ] = lu(J);
 b = []; b(lds.ncoords+1)=1; b=b';
-wext = LJ'\(UJ'\b);
-vext = UJ\(LJ\b);
+wext = PJ'*(LJ'\(UJ'\(QJ'*b)));
+vext = QJ*(UJ\(LJ\(PJ*b)));
 % %compute borders
 v1 = vext(1:lds.ncoords);
 vps = reshape(v1,lds.nphase,lds.tps);

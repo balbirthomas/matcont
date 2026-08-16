@@ -200,10 +200,13 @@ if any(ismember([5 6],id))
     [Jjac,Jjac2] = sBVP_jac('bordBVP_PD_jac_f','BVP_LC1_jac_bc',xt,p,T,theta,1,1);
     %add borders
     Jjac = [Jjac lds.NS1_psi;lds.NS1_phi.' 0];
-    [LJ,UJ] = lu(Jjac);
+    % 3-output sparse-safe lu() form (L*U = P*Jjac) - see
+    % LimitCycle/limitcycle.m for why 2-output lu() on sparse input is
+    % avoided.
+    [LJ,UJ,PJ,QJ] = lu(Jjac);
     b = []; b(lds.ncoords+1)=1; b=b';
-    vext = UJ\(LJ\b);
-    wext = LJ'\(UJ'\b);
+    vext = QJ*(UJ\(LJ\(PJ*b)));
+    wext = PJ'*(LJ'\(UJ'\(QJ'*b)));
     if lds.NS1_switch
         lds.NS1_new_psi=wext;
     else

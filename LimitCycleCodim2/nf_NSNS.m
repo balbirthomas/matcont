@@ -56,8 +56,10 @@ p=jace'\b;
 p=p(1:lds.ncoords,1);p=p/norm(p);
 
 Jjac1 = [Jjac1 p;q' 0];
-[LJ,UJ] = lu(Jjac1);
-vext = UJ \(LJ\b);
+% 3-output sparse-safe lu() form (L*U = P*Jjac1) - see
+% LimitCycle/limitcycle.m for why 2-output lu() on sparse input is avoided.
+[LJ,UJ,PJ,QJ] = lu(Jjac1);
+vext = QJ*(UJ\(LJ\(PJ*b)));
 
 %rescale vext
 v1 = vext(1:lds.ncoords);
@@ -68,7 +70,7 @@ ic = sum(lds.dt.*(lds.wi*ficdmat));
 v1 = v1/sqrt(ic);
 
 %computation of v1*
-wext = LJ'\(UJ'\b);
+wext = PJ'*(LJ'\(UJ'\(QJ'*b)));
 w1 = wext(1:lds.ncoords-lds.nphase);
 
 %computation of v2
@@ -80,8 +82,10 @@ p=jace'\b;
 p=p(1:lds.ncoords,1);p=p/norm(p);
 
 Jjac2 = [Jjac2 p;q' 0];
-[LJ,UJ] = lu(Jjac2);
-vext = UJ \(LJ\b);
+% 3-output sparse-safe lu() form (L*U = P*Jjac2) - see
+% LimitCycle/limitcycle.m for why 2-output lu() on sparse input is avoided.
+[LJ,UJ,PJ,QJ] = lu(Jjac2);
+vext = QJ*(UJ\(LJ\(PJ*b)));
 
 %rescale vext
 v2 = vext(1:lds.ncoords);
@@ -92,7 +96,7 @@ ic = sum(lds.dt.*(lds.wi*ficdmat));
 v2 = v2/sqrt(ic);
 
 %computation of v2*
-wext = LJ'\(UJ'\b);
+wext = PJ'*(LJ'\(UJ'\(QJ'*b)));
 w2 = wext(1:lds.ncoords-lds.nphase);
 
 %computation of phi*
