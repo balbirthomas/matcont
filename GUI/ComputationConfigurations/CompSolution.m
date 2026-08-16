@@ -75,13 +75,25 @@ classdef CompSolution
     
     methods(Static)
          function obj = load(filename)
-           data = load(filename); 
-           
+           data = load(filename);
+
            if ~isfield(data, 'gui')
                 obj = LegacySolutionLoader(filename);
            else
-                obj = data.gui.loader(data);
+                % data.gui.loader was saved as a func2str() string
+                % under Octave (see ContCurve.save()/SimCompSolution.
+                % save() for why - Octave's save() cannot serialize a
+                % function handle at all, unlike MATLAB), so
+                % reconstruct it with str2func() before calling. A
+                % file saved under real MATLAB would still have a
+                % genuine function handle here (MATLAB's save() can
+                % serialize one directly) - handle both.
+                loader = data.gui.loader;
+                if ischar(loader)
+                    loader = str2func(loader);
+                end
+                obj = loader(data);
            end
-        end       
+        end
     end
 end

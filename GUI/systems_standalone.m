@@ -411,14 +411,23 @@ end
 waitbar(0.95);
 fclose(fid_read);
 fclose(fid_write);
-file=fullfile(path_sys,gds.system);
+% Was fullfile(path_sys,gds.system), no extension - MATLAB's save()
+% auto-appends '.mat' when the filename has none; Octave's does not
+% (confirmed via direct testing: writes the exact given filename, no
+% extension added), which broke every '.mat'-suffixed lookup of a
+% system created this way (e.g. CLSystem(fullfile(path,[name '.mat']))
+% in Session.loadFromFile()). '-mat' is also added explicitly: Octave's
+% save() with no format flag defaults to plain ASCII text (confirmed:
+% "ASCII text" file(1) output), not MATLAB's actual binary MAT format
+% default.
+file=[fullfile(path_sys,gds.system) '.mat'];
 
 %fix mapping here
 gds.equations = original_equations;
 gds.coordinates = toGdsStruct(original_cor);
 gds.parameters = toGdsStruct(original_pa);
 
-save(file,'gds');
+save('-mat', file,'gds');
 gds.ok = true;
 hds=[];
 delete(waithndl);
@@ -477,8 +486,10 @@ function varargout = cancel_Callback(h, eventdata, handles, varargin)
 global gds oldgds path_sys;
 gds=oldgds;
 if (~isempty(gds))
-    file=fullfile(path_sys,gds.system);
-    save(file,'gds');
+    % See ok_Callback's comment for why both the '.mat' extension and
+    % the explicit '-mat' flag are needed under Octave.
+    file=[fullfile(path_sys,gds.system) '.mat'];
+    save('-mat', file,'gds');
     load_system(handles);
     %if gds.open.figuur==1;starter;end
     %if gds.open.continuer==1;continuer;end

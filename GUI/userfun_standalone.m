@@ -215,8 +215,12 @@ function cancelbutton_Callback(h, eventdata, handles, varargin)
 % Stub for Callback of the uicontrol handles.cancelbutton.
 global gds oldgds path_sys;
 gds  = oldgds;
-file = fullfile(path_sys,gds.system);
-save(file,'gds');
+% Was fullfile(path_sys,gds.system) with no extension and no format
+% flag - see GUI/systems_standalone.m's ok_Callback for the full
+% explanation (MATLAB's save() auto-appends '.mat' and defaults to
+% binary MAT format; Octave's does neither).
+file = [fullfile(path_sys,gds.system) '.mat'];
+save('-mat', file,'gds');
 delete(handles.userfunfig);
 if gds.open.figuur==1,starter;end
 if gds.open.numeric_fig==1,numeric;end
@@ -383,8 +387,9 @@ if ~isempty(gds.options.UserfunctionsInfo)
 end        
 fclose(fid_read);
 fclose(fid_write);
-file = fullfile(path_sys,gds.system);
+% See systems_standalone.m's ok_Callback for the full explanation.
+file = [fullfile(path_sys,gds.system) '.mat'];
 delete(handles.userfunfig);
-save(file,'gds');
+save('-mat', file,'gds');
 gds.ok = true;
 rehash;

@@ -178,12 +178,24 @@ classdef SimCompSolution < CompSolution
         end
         
         function save(obj, filename)
+            % Was 'loader', @(dat) SimCompSolution.loader(dat) - see
+            % ContCurve.save()'s comment for the full explanation.
+            % SimCompSolution.loader is likewise always a named static-
+            % method reference, so it's saved as a func2str() string
+            % and reconstructed via str2func() on load instead of being
+            % dropped like the other, genuinely non-reconstructable
+            % function handles this struct may carry (obj.settings'
+            % embedded InputRestriction rule callbacks, and possibly
+            % obj.options' Jacobian/Events handles from odeset() - both
+            % safe to drop, same as elsewhere: freshly re-derived from
+            % the system/settings rather than needing to survive a
+            % literal round trip).
             data = struct('t', obj.t, 'y', obj.y, 'tE', obj.tE, 'yE', obj.yE, 'iE', obj.iE, ...
                 'method', obj.method, 'tspan', obj.tspan, 'x0', obj.x0, 'options', obj.options, ...
                 'param', obj.param, 'connectData', obj.connectData, ...
-                'gui', struct('settings', obj.settings,'compbranch', obj.compbranch, 'loader', @(dat) SimCompSolution.loader(dat)));
-            
-            save(filename, '-struct', 'data')
+                'gui', struct('settings', obj.settings,'compbranch', obj.compbranch, 'loader', func2str(@SimCompSolution.loader)));
+            data = sanitize_for_save(data);
+            save('-mat', filename, '-struct', 'data')
         end
         function pr = getPreviewRenderer(obj)
             pr = GUIPreviewRendererSimCurve();

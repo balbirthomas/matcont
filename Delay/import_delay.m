@@ -852,7 +852,11 @@ end
 waitbar(0.95);
 fclose(fid_read);
 fclose(fid_write);
-file=fullfile(path_sys,gds.system);
+% Was fullfile(path_sys,gds.system), no extension and no format flag -
+% see GUI/systems_standalone.m's ok_Callback for the full explanation
+% (MATLAB's save() auto-appends '.mat' and defaults to binary MAT
+% format; Octave's does neither).
+file=[fullfile(path_sys,gds.system) '.mat'];
 
 %fix mapping here
 gds.delay.equations = original_equations;
@@ -867,7 +871,7 @@ gds.coordinates = create_aux_variables;
 gds.parameters = toGdsStruct(original_pa);
 gds.class = 'delay equation (imported as ODE)';
 
-save(file,'gds');
+save('-mat', file,'gds');
 gds.ok = true;
 hds=[];
 delete(waithndl);
@@ -904,8 +908,10 @@ function varargout = cancel_Callback(h, eventdata, handles, varargin)
 global gds oldgds path_sys;
 gds=oldgds;
 if (~isempty(gds))
-    file=fullfile(path_sys,gds.system);
-    save(file,'gds');
+    % See ok_Callback's comment for why both the '.mat' extension and
+    % the explicit '-mat' flag are needed under Octave.
+    file=[fullfile(path_sys,gds.system) '.mat'];
+    save('-mat', file,'gds');
     load_system(handles);
     %if gds.open.figuur==1;starter;end
     %if gds.open.continuer==1;continuer;end

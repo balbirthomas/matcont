@@ -146,8 +146,34 @@ classdef ContCurve < CompSolution
         
         function save(obj, filename)
             loaderfunction = obj.getFileLoader();
-            data = struct('x', obj.x, 'v', obj.v, 's', obj.s, 'h', obj.h, 'f', obj.f, 'globals', obj.globals, 'initUsed', obj.initUsed, 'gui', struct('settings', obj.settings, 'compbranch', obj.compbranch, 'loader', @(dat) loaderfunction(dat)));
-            save(filename, '-struct', 'data')
+            % Was 'loader', @(dat) loaderfunction(dat) - a raw function
+            % handle, which Octave's save() cannot serialize in any
+            % format at all (confirmed: "save: wrong type argument
+            % 'function handle'"). Unlike Session.m's windowrestore
+            % (genuinely unreconstructable nested closures, safe to
+            % just drop), loaderfunction is always a named static-
+            % method reference (@ContCurve.loader) here, never an
+            % anonymous closure - func2str()/str2func() round-trips it
+            % cleanly (confirmed via direct testing), so it's saved as
+            % a string and reconstructed on load instead of dropped -
+            % this is on the critical path for loading any saved curve
+            % (CompSolution.load() calls data.gui.loader(data)), so
+            % simply stripping it the way sanitize_for_save() strips
+            % other, genuinely-droppable handles would break loading
+            % entirely.
+            data = struct('x', obj.x, 'v', obj.v, 's', obj.s, 'h', obj.h, 'f', obj.f, 'globals', obj.globals, 'initUsed', obj.initUsed, 'gui', struct('settings', obj.settings, 'compbranch', obj.compbranch, 'loader', func2str(loaderfunction)));
+            % obj.settings (a CLSettings) separately carries its own
+            % embedded function handles (every setting's
+            % InputRestriction.{validator,adjuster,tostring,
+            % guirenderer} - see GUI/OctaveCompat/sanitize_for_save.m's
+            % comment) which are NOT reconstructable this way and are
+            % safe to drop (freshly re-attached whenever a settings
+            % structure is (re)configured, same as for session.mat).
+            % Sanitizing the whole struct after building it (with
+            % 'loader' already a plain string, not a handle, by this
+            % point) strips those without touching 'loader'.
+            data = sanitize_for_save(data);
+            save('-mat', filename, '-struct', 'data')
         end
         
         function pr = getPreviewRenderer(obj)
