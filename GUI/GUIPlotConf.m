@@ -208,10 +208,37 @@ classdef GUIPlotConf < EventedHandle
         
         
          function installRegionSync(obj, figurehandle)
+            % pan(figurehandle)/zoom(figurehandle), called for their
+            % RETURN VALUE (a MATLAB "mode behavior object" you can
+            % set() an ActionPostCallback on), are not supported by
+            % Octave's pan()/zoom() at all - confirmed via direct
+            % testing ("pan: function called with too many outputs"/
+            % same for zoom): Octave's versions only implement the
+            % simple pan(fig,'on'/'off') string-toggle form, with no
+            % equivalent of MATLAB's behavior-object model, so there is
+            % no hook to attach a custom callback to at all. This isn't
+            % a minor cosmetic gap - it used to abort figure creation
+            % entirely partway through (generateFigure() only sets
+            % Visible='on' at the very end, after this call), which is
+            % exactly why a real user saw "no plot window opened and
+            % there seems to be no way to open one" - every attempt to
+            % open ANY plot window hit this same crash before ever
+            % becoming visible.
+            %
+            % Trade-off: under Octave, the Range display no longer
+            % auto-updates when the user manually pans/zooms the axes
+            % with the figure toolbar's pan/zoom buttons (those buttons
+            % still work as basic on/off toggles - Octave just can't
+            % notify us when they're used). Every other way of changing
+            % the region (typing into the Range fields, "Extents:
+            % Automatic", continuation itself) is unaffected.
+            if exist('OCTAVE_VERSION', 'builtin')
+                return
+            end
             panh = pan(figurehandle);
             set(panh, 'ActionPostCallback' , @(o,e) obj.syncRegionWithAxes());
             zoomh = zoom(figurehandle);
-            set(zoomh, 'ActionPostCallback' , @(o,e) obj.syncRegionWithAxes()); 
+            set(zoomh, 'ActionPostCallback' , @(o,e) obj.syncRegionWithAxes());
          end
          function title = getAxTitle(obj,dim)
              title = obj.AXTITLE{dim};
