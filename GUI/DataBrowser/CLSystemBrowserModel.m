@@ -196,6 +196,17 @@ classdef CLSystemBrowserModel < handle
             path = system.getDiagramPath();
             
             if strcmp( questdlg(['Are you sure you want to delete the system "'  system.getName() '"'],'Delete system'), 'Yes')
+                % See GUIDiagramOrganizerModel.m's deleteDiagram() for
+                % the full story - Octave's rmdir(dir,'s') has its own
+                % redundant confirmation prompt (MATLAB's doesn't),
+                % printed to the console right after the real
+                % questdlg() above was already answered "Yes".
+                % Reported by a real user deleting a system as
+                % "confirmation on the terminal rather than a popup
+                % dialog".
+                if exist('OCTAVE_VERSION', 'builtin')
+                    confirm_recursive_rmdir(false, 'local');
+                end
                 [s, mess, ~] = rmdir(path ,'s');
                 if (~s)
                     errordlg(mess, 'error');

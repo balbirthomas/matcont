@@ -47,6 +47,19 @@ if exist('OCTAVE_VERSION', 'builtin')
     % than rewrite every abbreviated property name across ~200 files
     % for a purely cosmetic warning.
     warning('off', 'Octave:abbreviated-property-match');
+    % Systems/standard.m is a deliberate TEMPLATE file (its content is
+    % read as plain text and copied to build a real new system's .m
+    % file, e.g. via GUI/systems_standalone.m/GUI/SysGUI.m - never
+    % called as standard() itself), so its internal function name
+    % ('odefile') intentionally does not match its filename
+    % ('standard.m'). Every OTHER instance of this warning found during
+    % this port was a genuine bug and got fixed by renaming (see
+    % TODO.md's history) - this is the one deliberate exception, not a
+    % precedent to stop checking new ones. Confirmed via a real user
+    % seeing this warning on an ordinary System menu action
+    % (which('standard.m') alone is enough to trigger it, just from
+    % Octave's function-resolution touching the file).
+    warning('off', 'Octave:function-name-clash');
 end
 
 % turn off all warnings: (old setting)

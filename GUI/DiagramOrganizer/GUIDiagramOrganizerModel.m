@@ -207,6 +207,21 @@ classdef GUIDiagramOrganizerModel < EventedHandle
             dname = obj.diagramlist{obj.diagramselection(index)} ;
             systempath = obj.system.getDiagramPath();
             if strcmp( questdlg(['Are you sure you want to delete the directory "'  dname  '"'],'Delete diagram'), 'Yes')
+                % Octave's rmdir(dir,'s') has its own built-in
+                % confirmation prompt (confirm_recursive_rmdir(),
+                % default true) that MATLAB's rmdir doesn't have at
+                % all - genuinely Octave-specific, confirmed via its
+                % own documentation. Left at its default here, this
+                % prints a SECOND, redundant confirmation to the
+                % console/terminal right after the real questdlg()
+                % above has already been answered "Yes" - reported by
+                % a real user as "confirmation on the terminal rather
+                % than a popup dialog", a confusing UX regression
+                % versus MATLAB (which never asks twice). 'local'
+                % scopes the change to just this function call.
+                if exist('OCTAVE_VERSION', 'builtin')
+                    confirm_recursive_rmdir(false, 'local');
+                end
                 [s, mess] = rmdir(fullfile(systempath, dname),'s');  %FILES
                 
                 if (~s)

@@ -181,6 +181,14 @@ classdef CLDiagramBrowserModel < handle
                 name =  obj.currentItemName();
                 
                 if strcmp( questdlg(['Are you sure you want to delete the directory "'  name  '"'],'Delete diagram'), 'Yes')
+                    % See GUIDiagramOrganizerModel.m's deleteDiagram()
+                    % for the full story - Octave's rmdir(dir,'s') has
+                    % its own redundant confirmation prompt (MATLAB's
+                    % doesn't), printed to the console right after the
+                    % real questdlg() above was already answered "Yes".
+                    if exist('OCTAVE_VERSION', 'builtin')
+                        confirm_recursive_rmdir(false, 'local');
+                    end
                     [s, mess, ~] = rmdir(fullfile(obj.diagrampath, name),'s');
                     if (~s)
                         errordlg(mess, 'error');
