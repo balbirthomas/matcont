@@ -23,7 +23,14 @@ classdef GUISwitchMenuItem < handle
             if ~isempty(model)
                 obj.eventlistener = model.addlistener(eventname , @(srv,ev) obj.settingChanged());
             end
-            obj.handle.UserData = obj;
+            % Was obj.handle.UserData = obj; (dot-notation assignment
+            % on a uimenu graphics handle - old-style plain numeric
+            % double under Octave, not dot-accessible). Also wrapped in
+            % a cell: confirmed via direct testing that Octave's
+            % UserData silently drops a bare classdef object on a
+            % set()/get() round trip (comes back as [] instead) -
+            % wrapping in a 1-cell is a confirmed-working workaround.
+            set(obj.handle, 'UserData', {obj});
         end
         
         function newValue(obj)

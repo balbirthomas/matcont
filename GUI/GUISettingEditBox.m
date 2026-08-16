@@ -82,7 +82,10 @@ classdef GUISettingEditBox < handle
         end
         
         function e = Extent(obj)
-           e = obj.handle.Extent; 
+           % Was obj.handle.Extent dot-notation - obj.handle is a
+           % uicontrol graphics handle (old-style plain numeric double
+           % under Octave, not dot-accessible).
+           e = get(obj.handle, 'Extent');
         end
         function set(obj, varargin)
            %disp(varargin{2});

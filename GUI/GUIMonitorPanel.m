@@ -95,10 +95,13 @@ function pushkeydown(event, object, panel)
         return;
     end
     global sOutput;
-    panel.UserData = panel.BackgroundColor;
-    object.UserData = sOutput.pauseoption;
+    % panel/object are graphics handles (old-style plain numeric
+    % doubles under Octave, not dot-accessible) - UserData/
+    % BackgroundColor read/writes below use get()/set() instead.
+    set(panel, 'UserData', get(panel, 'BackgroundColor'));
+    set(object, 'UserData', sOutput.pauseoption);
     sOutput.pauseoption = sOutput.NEVER;
-    panel.BackgroundColor = [0.8 0.9 1];
+    set(panel, 'BackgroundColor', [0.8 0.9 1]);
     drawnow;
     sOutput.unpause();
 end
@@ -106,9 +109,9 @@ end
 function releasekey(event, object, panel)
     if ~strcmp(event.Key, 'control'); return; end
     global sOutput;
-    
-    panel.BackgroundColor = panel.UserData;
-    sOutput.pauseoption = object.UserData;
+
+    set(panel, 'BackgroundColor', get(panel, 'UserData'));
+    sOutput.pauseoption = get(object, 'UserData');
     sOutput.pause()
 end
 

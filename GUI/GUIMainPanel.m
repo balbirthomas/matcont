@@ -54,7 +54,14 @@ classdef GUIMainPanel < handle
 
 
            session.setInteractiveOutput(true);
-           set( obj.panelhandle , 'Units','normalize', 'UserData', session); %NOTE: must be last!
+           % session wrapped in a cell: confirmed via direct testing
+           % that Octave's UserData silently drops a bare classdef
+           % object on a set()/get() round trip (comes back as []
+           % instead) - wrapping in a 1-cell is a confirmed-working
+           % workaround. (No in-tree reader of this UserData was found,
+           % but it's set for a reason - "must be last!" - so fixed for
+           % correctness rather than left silently broken.)
+           set( obj.panelhandle , 'Units','normalize', 'UserData', {session}); %NOTE: must be last!
            obj.session.setInteractiveOutput(true);
 
           % parentfigure is a figure graphics handle - Octave's are

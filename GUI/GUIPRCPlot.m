@@ -50,7 +50,10 @@ classdef GUIPRCPlot
             xmode = get(obj.ax,'Xdir');
             ymode = get(obj.ax,'YDir');
             cla(obj.ax)
-            obj.ax.UserData = [];
+            % Was obj.ax.UserData = ... dot-notation assignment -
+            % obj.ax is an axes graphics handle (old-style plain
+            % numeric double under Octave, not dot-accessible).
+            set(obj.ax, 'UserData', []);
             set(obj.ax,'View',p,'XDir',xmode,'YDir',ymode);
             axis(obj.ax, d);
              title(obj.ax, obj.names{1});
@@ -67,7 +70,8 @@ classdef GUIPRCPlot
 
         
         function plotPRC(obj, finemesh, data)
-            obj.ax.UserData = line(obj.ax, finemesh, data, 'Color',  obj.color, 'LineWidth', 1);
+            % Was obj.ax.UserData = ... dot-notation assignment.
+            set(obj.ax, 'UserData', line(obj.ax, finemesh, data, 'Color',  obj.color, 'LineWidth', 1));
         end
         
         function output(obj, data, s, ind)
@@ -78,7 +82,7 @@ classdef GUIPRCPlot
             
             if lds.CalcPRC && ~obj.derivative
                 for i = ind
-                    set(obj.ax.UserData, 'color', obj.lightcolor);
+                    set(get(obj.ax, 'UserData'), 'color', obj.lightcolor);
                     obj.plotPRC(lds.finemsh, data{3}(start+1:start+nrfinemesh, i))
                 end
                 
@@ -86,7 +90,7 @@ classdef GUIPRCPlot
             start = start + nrfinemesh;
             if lds.CalcdPRC && obj.derivative
                 for i = ind
-                    set(obj.ax.UserData, 'color', obj.lightcolor);
+                    set(get(obj.ax, 'UserData'), 'color', obj.lightcolor);
                     obj.plotPRC(lds.finemsh, data{3}(start+1:start+nrfinemesh, i))
                 end
             end

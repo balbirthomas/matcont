@@ -64,12 +64,15 @@ classdef GUIComputeMenu < handle
         end
         
         function syncValidity(obj, session)
+            % Was item.UserData dot-notation - item is a uimenu
+            % graphics handle (old-style plain numeric double under
+            % Octave, not dot-accessible).
             for k = 1:length(obj.menuitems)
                 item = obj.menuitems{k};
-                set(item, 'Enable', CLbool2text(feval(item.UserData, session, session.getSolution())));
+                set(item, 'Enable', CLbool2text(feval(get(item, 'UserData'), session, session.getSolution())));
             end
-            set(obj.handle, 'Enable', CLbool2text(~obj.isLocked())); 
-            
+            set(obj.handle, 'Enable', CLbool2text(~obj.isLocked()));
+
         end
         
         

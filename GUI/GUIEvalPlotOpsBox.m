@@ -89,7 +89,10 @@ classdef GUIEvalPlotOpsBox < handle
            set(obj.handle, 'BackgroundColor' ,  [1    0.3    0.3]);
         end
         function e = Extent(obj)
-           e = obj.handle.Extent; 
+           % Was obj.handle.Extent dot-notation - obj.handle is a
+           % uicontrol graphics handle (old-style plain numeric double
+           % under Octave, not dot-accessible).
+           e = get(obj.handle, 'Extent');
         end
         function set(obj, varargin)
            set(obj.handle, varargin{:}); 

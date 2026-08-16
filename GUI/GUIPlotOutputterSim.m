@@ -96,16 +96,20 @@ classdef GUIPlotOutputterSim < handle
 end
 
 function selectPoint(guiobject, pointloader, label)
+    % guiobject is a graphics handle (old-style plain numeric double
+    % under Octave, not dot-accessible) - .UserData reads below are
+    % get() instead.
+    userdata = get(guiobject, 'UserData');
     if isempty(pointloader)
         disp(repmat('-', 1, 80))
-        disp(guiobject.UserData);
-        if isfield(guiobject.UserData, 'data')
-           disp(guiobject.UserData.data);
+        disp(userdata);
+        if isfield(userdata, 'data')
+           disp(userdata.data);
         end
         disp(repmat('-', 1, 80))
     else
         if isvalid(pointloader)
-            pointloader.loadPointSim(label, guiobject.UserData);
+            pointloader.loadPointSim(label, userdata);
         else
             fprintf(2, 'Connection with current session has been lost, unable to load in point\n');
             

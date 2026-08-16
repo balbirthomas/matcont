@@ -25,20 +25,37 @@ classdef LayoutBox
         end
  
         function [ext, width, height] = Extent(obj)
-            
+
             [n, m] = size(obj.grid);
             width = zeros(1, size(obj.grid,2));
             height = zeros(size(obj.grid,1), 1);
             for i = 1:n
                 for j = 1:m
                     if ~isempty(obj.grid{i,j})
-                        ext = obj.grid{i,j}.Extent;
+                        % grid{i,j} is either a raw graphics handle
+                        % (e.g. from GUISettingLabel - modern MATLAB
+                        % gives uicontrol handles a native .Extent
+                        % property, which is what obj.grid{i,j}.Extent
+                        % was relying on) or a wrapper classdef object
+                        % providing its own Extent() method (e.g.
+                        % GUISettingEditBox, GUIEmptySpace). Octave's
+                        % graphics handles are old-style plain numeric
+                        % doubles with no .Extent property, so the
+                        % uniform dot-notation call only still works
+                        % for the classdef-object case; get(...,
+                        % 'Extent') is the equivalent for a raw handle.
+                        item = obj.grid{i,j};
+                        if isobject(item)
+                            ext = item.Extent;
+                        else
+                            ext = get(item, 'Extent');
+                        end
                         width(j) = max(width(j), ext(3));
                         height(i) = max(height(i), ext(4));
                     end
                 end
             end
-            
+
             ext = [0, 0, sum(width), sum(height)];
         end
         

@@ -16,7 +16,10 @@ classdef GUISettingSwitch < handle
             obj.settings = settings;
             obj.handle = uicontrol(parent , 'Style' , style, 'Unit' , 'Pixels' , 'BackgroundColor' , DefaultValues.BACKGROUNDCOLOR , 'Value' , 0 , 'Callback' , @(src,ev) obj.newValue()  , varargin{1}{:} );
             
-            obj.extentpos = obj.handle.Extent;
+            % Was obj.handle.Extent dot-notation - obj.handle is a
+            % uicontrol graphics handle (old-style plain numeric double
+            % under Octave, not dot-accessible).
+            obj.extentpos = get(obj.handle, 'Extent');
             obj.extentpos(3) = 4*obj.extentpos(3);
             
             set(obj.handle,'DeleteFcn' , @(o,e) obj.destructor());

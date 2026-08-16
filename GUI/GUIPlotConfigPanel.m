@@ -100,19 +100,26 @@ classdef GUIPlotConfigPanel < handle
         end
         
         function catPopupCallback(obj, ~, ~)
+            % obj.catpopuphandle/.subcatpopuphandle/.modifierpopuphandle
+            % are popup graphics handles (old-style plain numeric
+            % doubles under Octave, not dot-accessible) - .UserData
+            % reads below are get() instead.
             index = get(obj.catpopuphandle, 'value');
-            catname = obj.catpopuphandle.UserData{index};
+            catdata = get(obj.catpopuphandle, 'UserData');
+            catname = catdata{index};
             obj.plotconf.setCategory(obj.dimension, catname);
-           
+
         end
-        
-        
+
+
         function sectionPopupCallback(obj,handle,e)
             index = get(obj.subcatpopuphandle, 'value');
-            subcatname = obj.subcatpopuphandle.UserData{index};
-            
+            subcatdata = get(obj.subcatpopuphandle, 'UserData');
+            subcatname = subcatdata{index};
+
             index = get(obj.modifierpopuphandle, 'value');
-            item = obj.modifierpopuphandle.UserData{index};
+            modifierdata = get(obj.modifierpopuphandle, 'UserData');
+            item = modifierdata{index};
             
             obj.plotconf.setSelection(obj.dimension, subcatname, item);
             cla(obj.plotconf.axeshandle);  % clear plot

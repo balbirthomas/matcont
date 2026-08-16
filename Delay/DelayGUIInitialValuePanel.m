@@ -44,26 +44,67 @@ classdef DelayGUIInitialValuePanel
                 obj.settings.setVisible(fieldname, false);
                 field = obj.settings.getSetting(fieldname);
                 grid{i+2,1} = field.renderGUI(session, obj.settings, fieldname, obj.panelhandle, options, suggestions);
-                grid{i+2,1}.grid{2}.handle.Callback = @obj.callbackField;
-                grid{i+2,1}.grid{2}.handle.Tag = num2str(i);
+                % Was grid{i+2,1}.grid{2}.handle.Callback/.Tag = ...
+                % dot-notation assignment - .grid{2} (a GUISettingEditBox
+                % instance) and its own .handle property are fine
+                % (ordinary classdef property access), but .handle
+                % itself resolves to a uicontrol graphics handle
+                % (old-style plain numeric double under Octave, not
+                % dot-accessible), so .Callback/.Tag on it need set().
+                fieldhandle = grid{i+2,1}.grid{2}.handle;
+                set(fieldhandle, 'Callback', @obj.callbackField, 'Tag', num2str(i));
             end
 
             grid{end-1,1} = GUIEmptySpace(round(DefaultValues.LETTERDIMENSION(1)/2), 10);
             grid{end,1} = uicontrol(obj.panelhandle,'Style','pushbutton','String','OK','Callback',@obj.okCallback);
 
             box = LayoutBox(grid);
-            obj.panelhandle.UserData = box;
-            obj.panelhandle.ResizeFcn = @(o, e) obj.onResize(o);
+            % Was obj.panelhandle.UserData/.ResizeFcn = ... dot-notation
+            % assignment - also wrapped 'box' in a cell: confirmed via
+            % direct testing that Octave's UserData silently drops a
+            % bare classdef object on a set()/get() round trip (comes
+            % back as [] instead) - wrapping in a 1-cell is a confirmed-
+            % working workaround.
+            set(obj.panelhandle, 'UserData', {box}, 'ResizeFcn', @(o, e) obj.onResize(o));
 
             set(parent, 'Visible' , 'on');
         end
 
         function obj = onResize(obj, source)
-            box = source.UserData;
-            delete(obj.slider);
-            source.Units = 'pixels';
-            obj.slider = box.doSliderLayout(source);
-            source.Units = 'normalized';
+            % Reentrancy guard + detached ResizeFcn: same genuine
+            % Octave/MATLAB difference as GUI/GUIMainPanel.m's
+            % onResize() (see its comment for the full explanation) -
+            % set(source,'Units',...) fires source's own ResizeFcn
+            % under Octave, and this function IS source's ResizeFcn, so
+            % without both of these this recurses infinitely (a
+            % reentrancy flag alone still hangs, since the retrigger is
+            % dispatched asynchronously - confirmed necessary
+            % elsewhere). DelayGUIInitialValuePanel is a value class (no
+            % "< handle"), so a persistent local variable is used
+            % instead of a property flag, which wouldn't persist across
+            % separate callback invocations.
+            persistent resizing;
+            if isempty(resizing); resizing = false; end
+            if resizing; return; end
+            resizing = true;
+            unwind_protect
+                % Was source.UserData/source.Units dot-notation - source
+                % is a uipanel graphics handle (old-style plain numeric
+                % double under Octave, not dot-accessible). box was
+                % stored wrapped in a cell (see the constructor's
+                % comment), so unwrap it here.
+                boxcell = get(source, 'UserData');
+                box = boxcell{1};
+                delete(obj.slider);
+                oldResizeFcn = get(source, 'ResizeFcn');
+                set(source, 'ResizeFcn', []);
+                set(source, 'Units', 'pixels');
+                obj.slider = box.doSliderLayout(source);
+                set(source, 'Units', 'normalized');
+                set(source, 'ResizeFcn', oldResizeFcn);
+            unwind_protect_cleanup
+                resizing = false;
+            end_unwind_protect
         end
 
         function callbackField(obj,src,~)

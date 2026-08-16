@@ -152,8 +152,12 @@ classdef GUINumericPanel < EventedHandle
             mainbox = LayoutBox(grid);
             % Was obj.panel.UserData/.ResizeFcn = ... dot-notation
             % assignment - Octave's uipanel handles are old-style plain
-            % numeric doubles, not dot-accessible objects.
-            set(obj.panel, 'UserData', mainbox, 'ResizeFcn', @(o, e) obj.onResize(o));
+            % numeric doubles, not dot-accessible objects. mainbox is
+            % also wrapped in a cell: confirmed via direct testing that
+            % Octave's UserData silently drops a bare classdef object
+            % on a set()/get() round trip (comes back as [] instead) -
+            % wrapping in a 1-cell is a confirmed-working workaround.
+            set(obj.panel, 'UserData', {mainbox}, 'ResizeFcn', @(o, e) obj.onResize(o));
             obj.onResize(obj.panel);
         end
         
@@ -186,8 +190,11 @@ classdef GUINumericPanel < EventedHandle
             unwind_protect
                 % Was source.UserData/source.Units dot-notation - source
                 % is a uipanel graphics handle (old-style plain numeric
-                % double under Octave, not dot-accessible).
-                box = get(source, 'UserData');
+                % double under Octave, not dot-accessible). box was
+                % stored wrapped in a cell (see setup()'s comment), so
+                % unwrap it here.
+                boxcell = get(source, 'UserData');
+                box = boxcell{1};
                 oldResizeFcn = get(source, 'ResizeFcn');
                 set(source, 'ResizeFcn', []);
                 set(source, 'Units', 'pixels');
