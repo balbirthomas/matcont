@@ -82,13 +82,13 @@ classdef GUIEditBox < handle
            % Was obj.handle.Extent dot-notation - obj.handle is a
            % uicontrol graphics handle (old-style plain numeric double
            % under Octave, not dot-accessible). Routed through
-           % getExtent() rather than a bare get(...,'Extent') - if
+           % measureExtent() rather than a bare get(...,'Extent') - if
            % this edit box's current 'String' happens to be empty,
            % Octave (unlike MATLAB) reports Extent=[0 0 0 0], which
            % would starve this widget's shared LayoutBox row of height
            % too (confirmed for the checkbox/radiobutton case by a
-           % real user; see GUISettingSwitch.m/getExtent.m).
-           e = getExtent(obj.handle);
+           % real user; see GUISettingSwitch.m/measureExtent.m).
+           e = measureExtent(obj.handle);
         end
         function set(obj, varargin)
            %disp(varargin{2});

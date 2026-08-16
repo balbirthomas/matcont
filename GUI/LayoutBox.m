@@ -42,13 +42,21 @@ classdef LayoutBox
                         % graphics handles are old-style plain numeric
                         % doubles with no .Extent property, so the
                         % uniform dot-notation call only still works
-                        % for the classdef-object case; get(...,
-                        % 'Extent') is the equivalent for a raw handle.
+                        % for the classdef-object case; measureExtent()
+                        % is the equivalent for a raw handle - a bare
+                        % get(...,'Extent') would miss two confirmed
+                        % Octave gaps (an empty String measuring as
+                        % zero, and a '\n'-containing multi-line String
+                        % like CLSettingCoordinates.m's "alternative
+                        % coordinate array" label not being accounted
+                        % for at all - both were found via a real user's
+                        % screenshot of a clipped Starter panel row that
+                        % traced back to exactly this raw get() call).
                         item = obj.grid{i,j};
                         if isobject(item)
                             ext = item.Extent;
                         else
-                            ext = get(item, 'Extent');
+                            ext = measureExtent(item);
                         end
                         width(j) = max(width(j), ext(3));
                         height(i) = max(height(i), ext(4));

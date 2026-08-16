@@ -92,13 +92,13 @@ classdef GUIEvalPlotOpsBox < handle
            % Was obj.handle.Extent dot-notation - obj.handle is a
            % uicontrol graphics handle (old-style plain numeric double
            % under Octave, not dot-accessible). Routed through
-           % getExtent() rather than a bare get(...,'Extent') - an
+           % measureExtent() rather than a bare get(...,'Extent') - an
            % empty plot-options list stringifies to '', and Octave
            % (unlike MATLAB) reports Extent=[0 0 0 0] for an empty
            % String, which would starve this widget's shared LayoutBox
            % row of height too (confirmed for the checkbox/radiobutton
-           % case by a real user; see GUISettingSwitch.m/getExtent.m).
-           e = getExtent(obj.handle);
+           % case by a real user; see GUISettingSwitch.m/measureExtent.m).
+           e = measureExtent(obj.handle);
         end
         function set(obj, varargin)
            set(obj.handle, varargin{:}); 

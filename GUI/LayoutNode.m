@@ -359,7 +359,14 @@ classdef LayoutNode < handle
                 type = get(handle, 'Type');
                 if (strcmp(type,'uicontrol') || strcmp(type,'uitable'))
                 
-                    ext = get(handle, 'Extent');
+                    % measureExtent() rather than a bare get(...,
+                    % 'Extent') - covers two confirmed Octave gaps (an
+                    % empty String measuring as zero on every axis
+                    % including height, and a '\n'-containing multi-line
+                    % String not being accounted for at all) that a
+                    % plain get() would silently mis-size this node for.
+                    % See GUI/OctaveCompat/measureExtent.m.
+                    ext = measureExtent(handle);
                     w = ext(3) * 1.05;
                     h = ext(4) * 1.05;
                     w = max(w , obj.options.minsize(1));
@@ -388,7 +395,14 @@ classdef LayoutNode < handle
                 type = get(handle, 'Type');
                 if (strcmp(type,'uicontrol') || strcmp(type,'uitable'))
                 
-                    ext = get(handle, 'Extent');
+                    % measureExtent() rather than a bare get(...,
+                    % 'Extent') - covers two confirmed Octave gaps (an
+                    % empty String measuring as zero on every axis
+                    % including height, and a '\n'-containing multi-line
+                    % String not being accounted for at all) that a
+                    % plain get() would silently mis-size this node for.
+                    % See GUI/OctaveCompat/measureExtent.m.
+                    ext = measureExtent(handle);
                     w = ext(3) * 1.05;
                     h = ext(4) * 1.05;
                 elseif(strcmp(type,'uipanel'))
