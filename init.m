@@ -4,12 +4,24 @@ function init()
 %only disable these two warnings during continuation
 warning('off', 'MATLAB:nearlySingularMatrix');
 warning('off', 'MATLAB:singularMatrix');
-% Octave raises the same conditions under different warning IDs -
-% suppress those too so behavior matches MATLAB when running under Octave.
+% These MATLAB:* IDs don't match anything under Octave, so the two lines
+% above are harmless no-ops there (as intended - see note below for why
+% the Octave-side equivalents are deliberately left enabled).
 if exist('OCTAVE_VERSION', 'builtin')
-    warning('off', 'Octave:nearly-singular-matrix');
-    warning('off', 'Octave:singular-matrix');
-    warning('off', 'Octave:singular-matrix-div');
+    % NOTE: deliberately NOT suppressing Octave:nearly-singular-matrix /
+    % Octave:singular-matrix / Octave:singular-matrix-div here, even
+    % though they're the direct Octave-side equivalents of the
+    % MATLAB:nearlySingularMatrix/MATLAB:singularMatrix IDs suppressed
+    % above. Unlike MATLAB, Octave's warning('off', ID) also prevents
+    % lastwarn() from being set for that ID - and Continuer/newtcorr.m
+    % (and other call sites) use lastwarn() as their actual control-flow
+    % signal for detecting a singular Jacobian solve and rejecting that
+    % candidate direction/step. Suppressing these here silently breaks
+    % that detection and produces wrong (garbage-direction) results
+    % instead of the intended "reject and try the next candidate"
+    % behavior - confirmed by reproducing a wrong initial tangent vector
+    % on Testruns/testadapt.m before reverting this suppression.
+    %
     % MatCont ships its own odeget/odeset/debug (Continuer/) that
     % intentionally shadow Octave's built-ins of the same name; the path
     % order below ensures MatCont's own versions are the ones resolved,
