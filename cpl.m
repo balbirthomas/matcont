@@ -9,7 +9,10 @@ if nargin > 3
 end
 [dim,stop]=size(x);
 
-watchon;
+% watchon/watchoff (busy-cursor hint) are MATLAB-only with no Octave
+% equivalent; guard so this still runs under both.
+have_watch = exist('watchon', 'builtin') || exist('watchon', 'file');
+if have_watch; watchon; end
 switch dim
   case 2
     res=cpl2d(x,v,s);
@@ -18,7 +21,7 @@ switch dim
   otherwise
     error('This dimension is not supported');
 end
-watchoff;
+if have_watch; watchoff; end
 function res = cpl2d(x,v,s)
 line(x(1,:),x(2,:),'linestyle','-','color','b');
 

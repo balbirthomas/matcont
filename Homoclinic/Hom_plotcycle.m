@@ -8,7 +8,11 @@ function res = Hom_plotcycle(x,v,s,e)
 %
 global homds
 
-watchon;
+% watchon/watchoff (busy-cursor hint) are MATLAB-only with no Octave
+% equivalent; guard so this still runs under both.
+if exist('watchon', 'builtin') || exist('watchon', 'file')
+    watchon;
+end
 
 if length(e)==2
     p=plot(x(e(1),1),x(e(2),1),'-',x(e(1),1),x(e(2),1),'*');
@@ -55,4 +59,6 @@ else
     hold off;
 end
 res = p;
-watchoff;
+if exist('watchoff', 'builtin') || exist('watchoff', 'file')
+    watchoff;
+end
