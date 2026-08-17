@@ -19,13 +19,7 @@ Depends: ${misc:Depends},
          ${shlibs:Depends},
          octave-symbolic
 Description: numerical continuation and bifurcation analysis for Octave
- MatCont is a graphical/command-line toolbox for numerical continuation
- and bifurcation analysis of continuous- and discrete-time parameterized
- dynamical systems (ODEs and maps). It computes curves of equilibria,
- limit cycles, and their bifurcations using a prediction-correction
- continuation algorithm based on the Moore-Penrose matrix pseudo-inverse.
+ ${octave:Upstream-Description}
  .
- This package is a GNU Octave port of MatCont (originally written for
- MATLAB by W. Govaerts, Y.A. Kuznetsov and H.G.E. Meijer). It includes
- both the interactive GUI (matcont) and the headless command-line
- continuation engine (cont, contset, init_EP_EP, ...).
+ This Octave add-on package is a GNU Octave port of MatCont (originally
+ written for MATLAB by W. Govaerts, Y.A. Kuznetsov and H.G.E. Meijer).
