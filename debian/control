@@ -16,8 +16,7 @@ Package: octave-matcont
 Architecture: any
 Depends: ${misc:Depends},
          ${octave:Depends},
-         ${shlibs:Depends},
-         octave-symbolic
+         ${shlibs:Depends}
 Description: numerical continuation and bifurcation analysis for Octave
  ${octave:Upstream-Description}
  .
