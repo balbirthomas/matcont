@@ -161,7 +161,7 @@ classdef ContCurve < CompSolution
             % simply stripping it the way sanitize_for_save() strips
             % other, genuinely-droppable handles would break loading
             % entirely.
-            data = struct('x', obj.x, 'v', obj.v, 's', obj.s, 'h', obj.h, 'f', obj.f, 'globals', obj.globals, 'initUsed', obj.initUsed, 'gui', struct('settings', obj.settings, 'compbranch', obj.compbranch, 'loader', func2str(loaderfunction)));
+            data = struct('x', obj.x, 'v', obj.v, 's', obj.s, 'h', obj.h, 'f', obj.f, 'globals', obj.globals, 'initUsed', obj.initUsed, 'gui', struct('settings', obj.settings, 'compbranch', obj.compbranch, 'compbranchclass', class(obj.compbranch), 'loader', func2str(loaderfunction)));
             % obj.settings (a CLSettings) separately carries its own
             % embedded function handles (every setting's
             % InputRestriction.{validator,adjuster,tostring,
@@ -172,6 +172,14 @@ classdef ContCurve < CompSolution
             % Sanitizing the whole struct after building it (with
             % 'loader' already a plain string, not a handle, by this
             % point) strips those without touching 'loader'.
+            %
+            % compbranchclass (the class name of obj.compbranch, e.g.
+            % 'ContConf_EP') is new, plain-string data saved purely so
+            % loader() can revive a live compbranch/settings pair under
+            % Octave after a restart - see loader()'s own comment for
+            % why it's needed and how it's used. Harmless/unused under
+            % real MATLAB, where obj.settings/obj.compbranch round-trip
+            % as live objects natively and loader() never needs it.
             data = sanitize_for_save(data);
             save('-mat', filename, '-struct', 'data')
         end
@@ -192,8 +200,91 @@ classdef ContCurve < CompSolution
     end
     methods(Static)
         function obj = loader(data)
-            obj = ContCurve(data.gui.settings, data.gui.compbranch, data.x, data.v, data.s, data.h, data.f, data.globals);
+            settings = data.gui.settings;
+            compbranch = data.gui.compbranch;
+            if ~isobject(settings) || ~isobject(compbranch)
+                [settings, compbranch] = ContCurve.reviveGuiState(data);
+            end
+            obj = ContCurve(settings, compbranch, data.x, data.v, data.s, data.h, data.f, data.globals);
+        end
+
+        function [settings, compbranch] = reviveGuiState(data)
+            % Octave's save()/load() cannot round-trip a classdef
+            % object as a live object (no equivalent of MATLAB's native
+            % object (de)serialization - see Session.m's
+            % loadFromFile()'s own comment for the fuller explanation
+            % of the same underlying gap). Under Octave, data.gui.
+            % settings/compbranch therefore come back from load() as
+            % inert nested structs, not live CLSettings/ContConf_*
+            % objects - confirmed directly: reloading ANY curve saved
+            % under Octave (by this port's own GUI, in an earlier
+            % process) failed with "structure has no member 'copy'"
+            % inside CompSolution's constructor (settings.copy()),
+            % making every previously-computed curve permanently
+            % unviewable/unswitchable-from as soon as the Octave
+            % process that computed it exited - a real, reproducible
+            % regression found while validating this port, not a
+            % MATLAB-vs-Octave numerical difference (the underlying
+            % x/v/s/h/f data was always intact on disk).
+            %
+            % Rather than attempt a byte-for-byte revival of the exact
+            % stale object graph (settings' own sub-objects - each
+            % individual CLSetting - are ALSO struct-ified recursively,
+            % so a naive obj.copy() can't work on them either), rebuild
+            % fresh LIVE instances of the right *type*:
+            %  - compbranch is a stateless per-curve-type descriptor
+            %    (same class instance shape reused for every curve of
+            %    that type - see e.g. ContConf_EP), so re-instantiating
+            %    the class named in compbranchclass (plain string data,
+            %    saved alongside for exactly this purpose - see
+            %    save()) is exactly equivalent to the original.
+            %  - settings is rebuilt via that fresh compbranch's own
+            %    configureSettings() - the same call a brand new
+            %    computation of this curve type uses to build its
+            %    settings from scratch - then reattached to a freshly
+            %    loaded, live CLSystem for this curve's system (same
+            %    'CLSystem(path).mat' pattern Session.m's
+            %    loadFromFile() already uses for the same purpose).
+            %    This is NOT a byte-for-byte revival of the exact
+            %    settings this curve was originally computed with -
+            %    this specific curve's own MaxStepsize/MaxNumPoints/
+            %    etc. choices are genuinely gone, unrecoverable under
+            %    Octave - but everything switchAtPoint()/plotdim()
+            %    actually need from settings after loading (system,
+            %    curve type, a blank IP to fill in from this curve's
+            %    own already-intact x/v/s/h/f) is present and correct.
+            %
+            % Curve files saved before this fix existed have no
+            % compbranchclass field at all (nothing here to revive
+            % from) and stay permanently unloadable via the GUI browser
+            % - same accepted fallback Session.m already uses for its
+            % own old-format session.mat case. Only curve files saved
+            % by this fixed code (going forward) round-trip.
+            if ~isfield(data.gui, 'compbranchclass')
+                error('ContCurve:legacyFile', ['solution file predates curve-reload support and cannot be revived ', ...
+                    '(no compbranchclass saved) - recompute this curve to get a reloadable file']);
+            end
+            compbranch = feval(str2func(data.gui.compbranchclass));
+            settings = CLSettings();
+            % 'system' lives inside settings.fields (installSetting()
+            % stores it there directly - see CLSettings.installSetting())
+            % and settings.system only worked as a shorthand for
+            % settings.fields.system via CLSettings' own subsref
+            % override on the (now-gone) live object; the struct
+            % Octave's save()/load() hands back exposes only the real
+            % property layout, not that virtual shorthand.
+            sysname = data.gui.settings.fields.system.name;
+            system = CLSystem([sysname, '.mat']);
+            settings.installSetting('system', system);
+            % 'system' must be installed before configureSettings() -
+            % configureSettings() (via setupUF()) reads settings.system
+            % immediately to set up userfunction settings, matching the
+            % order every other real caller of configureSettings()
+            % already uses (e.g. LegacySolutionLoader.m, which revives
+            % settings the same way for the older, non-'gui'-field
+            % legacy file format).
+            compbranch.configureSettings(settings);
         end
     end
-    
+
 end
