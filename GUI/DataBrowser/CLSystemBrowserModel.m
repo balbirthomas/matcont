@@ -207,18 +207,36 @@ classdef CLSystemBrowserModel < handle
                 if exist('OCTAVE_VERSION', 'builtin')
                     confirm_recursive_rmdir(false, 'local');
                 end
+
+                %conflict check: switch the session away from the
+                %system being deleted BEFORE removing its files. Found
+                %by re-testing this exact delete flow after the two
+                %fixes above: changeSystem()->changeState() unconditionally
+                %saves the OUTGOING system's own session.mat first (via
+                %Session.saveToFile(...,'local')), which mkdir's that
+                %system's directory back into existence if it's missing
+                %(Session.m ~line 375) - so doing this check AFTER
+                %rmdir(path,'s') below reliably resurrects an empty stub
+                %of the just-deleted directory (confirmed via direct
+                %reproduction: the .m/.mat files were correctly gone but
+                %path/ itself came back containing only a fresh
+                %session.mat). Same order-of-operations bug either way
+                %under MATLAB or Octave, not something the two fixes
+                %above introduced - doing the switch first avoids it
+                %entirely, since by the time rmdir runs below, 'system'
+                %is no longer the current session system and this
+                %per-system save path is never touched again for it.
+                if session.hasSystem() && strcmp(session.getSystem().getName(), system.getName())
+                    session.changeSystem(CLSystem());
+                end
+
                 [s, mess, ~] = rmdir(path ,'s');
                 if (~s)
                     errordlg(mess, 'error');
                 else
                     delete([path '.mat']);
                     delete([path '.m']);
-                    
-                    %conflict check:
-                    if session.hasSystem() && strcmp(session.getSystem().getName(), system.getName())
-                        session.changeSystem(CLSystem());
-                    end
-                    
+
                     obj.list(obj.index) = [];
                     obj.previewdata(obj.index) = [];
                     obj.reSet();
