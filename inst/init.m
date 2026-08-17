@@ -75,37 +75,47 @@ for i=1:length(list(:,1))
     end
 end
 
-addpath(cd);
-addpath([cd '/Continuer/']);
-addpath([cd '/Equilibrium/']);
-addpath([cd '/LimitCycle/']);
-addpath([cd '/PeriodDoubling/']);
-addpath([cd '/Systems/']);
-addpath([cd '/LimitPoint/']);
-addpath([cd '/Hopf/']);
-addpath([cd '/LimitPointCycle/']);
-addpath([cd '/NeimarkSacker/']);
-addpath([cd '/BranchPoint/']);
-addpath([cd '/BranchPointCycle/']);
-addpath([cd '/Homoclinic/']);
-addpath([cd '/HomoclinicSaddleNode/']);
-addpath([cd '/HomotopySaddle/']);
-addpath([cd '/HomotopySaddleNode/']);
-addpath([cd '/HomotopyHet/']);
-addpath([cd '/Heteroclinic/']);
-addpath([cd '/MultilinearForms/']);
-addpath([cd '/Help/']);
-addpath([cd '/LimitCycleCodim2/']);
-addpath([cd '/SBML/']);
-addpath([cd '/Lyapunov/']);
-addpath([cd '/Testruns/']);
-addpath([cd '/Testruns/TestSystems/']);
+% Was addpath(cd)/addpath([cd '/Continuer/']) etc. throughout this
+% block - relied on the caller's current directory already being this
+% file's own directory (true only for the historical "cd into the
+% repo, run matcont" workflow). Broken for the equally-valid
+% "addpath(this_directory); matcont" case (pwd() elsewhere), and for
+% this file now living under a package's inst/ once installed via
+% pkg install/pkg load, where the caller's cwd has no fixed relation
+% to inst/ at all. Self-locate instead, matching the pattern already
+% used below for the mex-compile step (and already used correctly by
+% GUI/initpath.m - see its own comment for the same underlying Octave
+% cd()-purges-relative-paths issue this sidesteps).
+mcpath = fileparts(mfilename('fullpath'));
 
-%    addpath([cd '/Help/']);
+addpath(mcpath);
+addpath(fullfile(mcpath, 'Continuer'));
+addpath(fullfile(mcpath, 'Equilibrium'));
+addpath(fullfile(mcpath, 'LimitCycle'));
+addpath(fullfile(mcpath, 'PeriodDoubling'));
+addpath(fullfile(mcpath, 'Systems'));
+addpath(fullfile(mcpath, 'LimitPoint'));
+addpath(fullfile(mcpath, 'Hopf'));
+addpath(fullfile(mcpath, 'LimitPointCycle'));
+addpath(fullfile(mcpath, 'NeimarkSacker'));
+addpath(fullfile(mcpath, 'BranchPoint'));
+addpath(fullfile(mcpath, 'BranchPointCycle'));
+addpath(fullfile(mcpath, 'Homoclinic'));
+addpath(fullfile(mcpath, 'HomoclinicSaddleNode'));
+addpath(fullfile(mcpath, 'HomotopySaddle'));
+addpath(fullfile(mcpath, 'HomotopySaddleNode'));
+addpath(fullfile(mcpath, 'HomotopyHet'));
+addpath(fullfile(mcpath, 'Heteroclinic'));
+addpath(fullfile(mcpath, 'MultilinearForms'));
+addpath(fullfile(mcpath, 'Help'));
+addpath(fullfile(mcpath, 'LimitCycleCodim2'));
+addpath(fullfile(mcpath, 'SBML'));
+addpath(fullfile(mcpath, 'Lyapunov'));
+addpath(fullfile(mcpath, 'Testruns'));
+addpath(fullfile(mcpath, 'Testruns', 'TestSystems'));
+
 % Find and go to correct directory (class directory)
-p = mfilename('fullpath');
-p = p(1:length(p)-length(mfilename));
-p = strcat(p,'/LimitCycle');
+p = fullfile(mcpath, 'LimitCycle');
 curdir = cd;
 cd(p);
 

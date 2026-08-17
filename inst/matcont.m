@@ -41,7 +41,15 @@ end
 
 %Same init as CL-version.
 init();
-workingpath = pwd(); %save working dir
+
+% Was workingpath = pwd() - relied on the caller's current directory
+% already being this file's own directory, same latent bug as init.m's
+% former addpath(cd)-based setup (see that file's own comment) - broken
+% for "addpath(this_directory); matcont" from elsewhere, and for this
+% file living under a package's inst/ post pkg install, where the
+% caller's cwd has no fixed relation to this file's own location at
+% all. Self-locate instead.
+workingpath = fileparts(mfilename('fullpath'));
 
 % Was addpath('GUI') (relative) plus a cd()-into-GUI/-then-back dance
 % around initpath() below - confirmed broken under Octave (see
@@ -51,13 +59,8 @@ workingpath = pwd(); %save working dir
 % GUI/initpath.m is now self-locating via mfilename.
 addpath(fullfile(workingpath, 'GUI'));
 
-try
-    %execute path-init of GUI
-    initpath();
-catch
-    %failure is an option if the script was run succesfully before, GUI can
-    %then be started from anywhere. not just main-directory.
-end
+%execute path-init of GUI
+initpath();
 
 %Add importer for delay equations
 addpath(fullfile(workingpath, 'Delay'));

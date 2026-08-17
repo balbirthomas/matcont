@@ -1,0 +1,17 @@
+Name: matcont
+Version: 7.6.0
+Date: 2026-08-17
+Author: Willy Govaerts, Yuri A. Kuznetsov, Hil G.E. Meijer (original MatCont); GNU Octave port by Balbir Thomas
+Maintainer: Balbir Thomas <balbirthomas@hotmail.com>
+Title: MatCont
+Description: GNU Octave port of MatCont, a graphical/command-line MATLAB
+ toolbox for numerical continuation and bifurcation analysis of continuous
+ and discrete-time parameterized dynamical systems (ODEs and maps). Computes
+ curves of equilibria, limit cycles, and their bifurcations using a
+ prediction-correction continuation algorithm based on the Moore-Penrose
+ matrix pseudo-inverse. Includes both the interactive GUI (`matcont`) and
+ the headless command-line continuation engine (`cont`, `contset`, ...) this
+ port is based on: MatCont7p6.
+Categories: dynamical-systems, bifurcation-analysis, ODE
+Depends: octave (>= 9.0), symbolic
+License: GPLv3+

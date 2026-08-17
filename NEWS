@@ -1,0 +1,14 @@
+Summary of important user-visible changes for matcont 7.6.0:
+-------------------------------------------------------------
+
+ ** Pre-release: GNU Octave port of MatCont7p6 in progress.
+
+    This is a working port of MatCont7p6 (https://sourceforge.net/projects/matcont/)
+    to GNU Octave - both the headless command-line continuation engine
+    (`cont`, `contset`, `init_EP_EP`, ...) and the interactive GUI (`matcont`).
+
+    Packaged following standard Octave Forge conventions (DESCRIPTION,
+    inst/, src/ + Makefile for the compiled limit-cycle boundary-value
+    kernels). Still pre-release: full-sweep validation of every
+    curve/bifurcation type through the GUI is in progress. Version will
+    be set to 7.6.1 and tagged once that validation is complete.

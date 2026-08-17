@@ -1,0 +1,15 @@
+## Run automatically by `pkg load matcont`. `pkg load` only adds inst/'s
+## own top level to the path - MatCont's ~25 subdirectories (Continuer/,
+## GUI/, Systems/, ...) need the same explicit setup as a development
+## checkout gets by calling matcont() once, so that CL-level functions
+## (cont(), contset(), equilibrium(), ...) are usable right after
+## `pkg load` without first launching the GUI. init()/initpath() are
+## idempotent and self-locating, so this is safe to (and does) also run
+## again internally when matcont() itself is called. which('init') (not
+## mfilename - unreliable inside a PKG_ADD scriptlet, confirmed via
+## direct testing) locates inst/ itself, now that it's on the path.
+init();
+mcpath = fileparts(which('init'));
+addpath(fullfile(mcpath, 'GUI'));
+initpath();
+addpath(fullfile(mcpath, 'Delay'));
