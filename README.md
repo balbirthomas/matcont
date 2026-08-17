@@ -57,8 +57,10 @@ octave
 Then, in Octave:
 
 ```
-addpath('inst')
+addpath(fullfile(pwd, 'inst'))
 matcont          % launches the GUI
 ```
+
+(use an absolute path here, not the bare relative `addpath('inst')` - Octave, unlike MATLAB, re-validates relative path-list entries against the current directory on every subsequent `cd()`, which MatCont's own startup does internally; a relative entry gets silently dropped with a console warning partway through, though core functionality is unaffected either way)
 
 This also makes the CL-level functions available directly, and lets you run the example scripts under `inst/Testruns/` (e.g. `testadapt`) to check that everything is working correctly.

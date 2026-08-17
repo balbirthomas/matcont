@@ -1177,7 +1177,18 @@ global gds;
 delays = [];
 for ind_eq=1:size(gds.delay.equations,1)
     % get right-hand side of current equation
-    [rhs,~] = split(gds.delay.equations(ind_eq,:),'=');
+    % Was [rhs,~] = split(...) - split() only ever has ONE return value
+    % (both under Octave's shim, GUI/OctaveCompat/split.m, and under
+    % real MATLAB itself - confirmed via a minimal reproduction that a
+    % '~'-ignored output still counts toward nargout, and requesting 2
+    % outputs from a 1-output function is an arity error either way), so
+    % this 2-output request is a genuine, pre-existing bug (unrelated to
+    % Octave) that would fail identically under real MATLAB - confirmed
+    % unchanged since the pristine baseline. Found via a real end-to-end
+    % test of this GUI dialog's OK button (previously untested in this
+    % port, since it also needed the split()/extractBetween() shims
+    % below to get this far at all).
+    rhs = split(gds.delay.equations(ind_eq,:),'=');
     rhs = rhs{2};
     % syntax for distributed delays:
     % $\int_a^b g(x(t+\theta)) d\theta$ -> DE_int(@(theta)g(x[t+theta]), a, b)
