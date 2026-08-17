@@ -1,5 +1,40 @@
 #!/usr/bin/make -f
 # -*- makefile -*-
 
+UPSTREAM_VERSION := $(shell dpkg-parsechangelog -SVersion | sed 's/-[^-]*$$//')
+OCT_API_DIR := $(shell octave-config -p CANONICAL_HOST_TYPE)-$(shell octave-config -p API_VERSION)
+
 %:
 	dh $@ --buildsystem=octave
+
+# MatCont's own src/Makefile compiles its 7 limit-cycle boundary-value-problem
+# Jacobian kernels (.c) *in place* inside inst/LimitCycle/, alongside the .m
+# files that call them - a deliberate upstream choice (see src/Makefile's own
+# comments) so a plain, non-Debian `pkg install` finds both with a single
+# addpath. Octave's own pkg.m install logic (which dh-octave drives via
+# install-pkg.m) only recognises compiled .oct/.mex files as
+# architecture-dependent when they live in a package's top-level src/
+# directory (see copy_built_files() in Octave's pkg/private/install.m) - since
+# these don't, they land wholesale under the arch-independent
+# /usr/share/octave/packages/... tree, which lintian correctly flags as
+# arch-dependent-file-in-usr-share (confirmed: two architectures' builds of
+# this package would physically clobber each other's compiled kernels there).
+#
+# Fix it here, packaging-side only (no upstream/main changes): after the
+# normal install, move the compiled files into the proper arch-specific
+# path and leave a relative symlink at the original location, so MatCont's
+# own init.m/PKG_ADD path setup keeps finding them exactly where it expects.
+override_dh_auto_install:
+	dh_auto_install --buildsystem=octave
+	set -e; \
+	pkgdir=debian/octave-matcont; \
+	srcdir=$$pkgdir/usr/share/octave/packages/matcont-$(UPSTREAM_VERSION)/LimitCycle; \
+	dstdir=$$pkgdir/usr/lib/$(DEB_HOST_MULTIARCH)/octave/packages/matcont-$(UPSTREAM_VERSION)/$(OCT_API_DIR)/LimitCycle; \
+	mkdir -p $$dstdir; \
+	for f in $$srcdir/*.oct $$srcdir/*.mex; do \
+	  [ -e "$$f" ] || continue; \
+	  base=$$(basename "$$f"); \
+	  mv "$$f" "$$dstdir/$$base"; \
+	  ln -s "$$(realpath --relative-to="$$srcdir" "$$dstdir/$$base")" "$$srcdir/$$base"; \
+	done
+	find debian/octave-matcont -name '.gitignore' -delete

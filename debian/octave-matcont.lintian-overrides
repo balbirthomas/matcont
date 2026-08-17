@@ -1,0 +1,3 @@
+# This is a standards-compliant local package, not targeting the official
+# Debian archive - there is deliberately no ITP bug to close.
+initial-upload-closes-no-bugs
