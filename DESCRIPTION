@@ -1,8 +1,8 @@
 Name: matcont
-Version: 7.6.0
+Version: 7.6.1
 Date: 2026-08-17
 Author: Willy Govaerts, Yuri A. Kuznetsov, Hil G.E. Meijer (original MatCont); GNU Octave port by Balbir Thomas
-Maintainer: Balbir Thomas <balbirthomas@hotmail.com>
+Maintainer: Balbir Thomas <balbir.thomas@gmail.com>
 Title: MatCont
 Description: GNU Octave port of MatCont, a graphical/command-line MATLAB
  toolbox for numerical continuation and bifurcation analysis of continuous
