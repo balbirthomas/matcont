@@ -1,0 +1,31 @@
+Source: octave-matcont
+Section: math
+Priority: optional
+Maintainer: Balbir Thomas <balbir.thomas@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-octave (>= 1.8.0),
+               dh-sequence-octave
+Standards-Version: 4.7.2
+Homepage: https://github.com/balbirthomas/matcont
+Vcs-Git: https://github.com/balbirthomas/matcont.git -b debian
+Vcs-Browser: https://github.com/balbirthomas/matcont/tree/debian
+Testsuite: autopkgtest-pkg-octave
+Rules-Requires-Root: no
+
+Package: octave-matcont
+Architecture: any
+Depends: ${misc:Depends},
+         ${octave:Depends},
+         ${shlibs:Depends},
+         octave-symbolic
+Description: numerical continuation and bifurcation analysis for Octave
+ MatCont is a graphical/command-line toolbox for numerical continuation
+ and bifurcation analysis of continuous- and discrete-time parameterized
+ dynamical systems (ODEs and maps). It computes curves of equilibria,
+ limit cycles, and their bifurcations using a prediction-correction
+ continuation algorithm based on the Moore-Penrose matrix pseudo-inverse.
+ .
+ This package is a GNU Octave port of MatCont (originally written for
+ MATLAB by W. Govaerts, Y.A. Kuznetsov and H.G.E. Meijer). It includes
+ both the interactive GUI (matcont) and the headless command-line
+ continuation engine (cont, contset, init_EP_EP, ...).

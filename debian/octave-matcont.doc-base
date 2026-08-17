@@ -1,0 +1,11 @@
+Document: octave-matcont
+Title: MatCont Reference Manual
+Author: Willy Govaerts, Yuri A. Kuznetsov, Hil G.E. Meijer
+Abstract: Reference manual for MatCont, a toolbox for numerical
+ continuation and bifurcation analysis of dynamical systems, ported to
+ GNU Octave.
+Section: Science/Mathematics
+
+Format: HTML
+Index: /usr/share/doc/octave-matcont/html/ManualAug2019.html
+Files: /usr/share/doc/octave-matcont/html/*.html /usr/share/doc/octave-matcont/html/*.css
