@@ -24,6 +24,19 @@ function dim = getDefaultLetterDimension()
     % cannot be indexed with .") under Octave. get(x,'Extent') is the
     % universal form that works under both.
     ext = get(x, 'Extent');
-    dim = ext(end-1:end);
+    % On toolkits/graphics stacks that can't lay out a uicontrol that was
+    % never shown (confirmed: the fltk toolkit returns [] here, even
+    % after drawnow, on a system with no qt toolkit compiled in) Extent
+    % comes back empty instead of a 4-element position vector. That used
+    % to crash indexing below with "subscripts must be either integers 1
+    % to (2^63)-1" every time this ran during `pkg install` doc-cache
+    % generation (PKG_ADD -> init() -> DefaultValues.LETTERDIMENSION).
+    % Fall back to a reasonable fixed-width-font character cell size
+    % (pixels) so callers always get a usable dimension.
+    if (isempty(ext))
+      dim = [8, 16];
+    else
+      dim = ext(end-1:end);
+    endif
     delete([f,x]);
 end
